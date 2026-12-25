@@ -98,6 +98,7 @@ def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+photo("0-telephone")  # avant le jeu, pour distinguer ses défauts de ceux du téléphone simulé
 adb("install", "-r", sys.argv[1])
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver("Nouvelle partie", 90)

@@ -27,16 +27,38 @@ def ecran():
     return ""
 
 
-def trouver(texte, delai=40):
+def zone(xml, texte):
+    m = re.search(r'<node[^>]*?(?:text|content-desc|class)="[^"]*' + re.escape(texte)
+                  + r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if m:
+        x1, y1, x2, y2 = map(int, m.groups())
+        return (x1 + x2) // 2, (y1 + y2) // 2
+    return None
+
+
+def ecarter_alerte(xml):
+    """Le téléphone simulé est lent : ses propres logiciels se figent parfois par-dessus le jeu."""
+    m = re.search(r"text=\"([^\"]*) (?:isn't responding|keeps stopping)\"", xml)
+    if not m:
+        return
+    if "Dolos" in m[1]:
+        photo("plantage")
+        sys.exit(f"L'application est en panne : {m[0]}")
+    print("Fenêtre du système écartée :", m[1])
+    bouton = zone(xml, "Wait") or zone(xml, "Close app")
+    if bouton:
+        adb("shell", "input", "tap", *map(str, bouton))
+
+
+def trouver(texte, delai=60):
     """Centre de l'élément qui porte ce texte."""
     fin = time.time() + delai
-    motif = re.compile(r'<node[^>]*?(?:text|content-desc|class)="[^"]*' + re.escape(texte) + r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
     while time.time() < fin:
         xml = ecran().replace("\u00a0", " ").replace("&#160;", " ").replace("&apos;", "'").replace("&#39;", "'")
-        m = motif.search(xml)
-        if m:
-            x1, y1, x2, y2 = map(int, m.groups())
-            return (x1 + x2) // 2, (y1 + y2) // 2
+        ecarter_alerte(xml)
+        point = zone(xml, texte)
+        if point:
+            return point
         time.sleep(1)
     photo("echec")
     (CAPTURES / "echec.xml").write_text(ecran(), encoding="utf-8")
@@ -53,8 +75,6 @@ def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-# Le téléphone simulé est lent : ses propres logiciels affichent parfois « ne répond pas » par-dessus le jeu
-adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("install", "-r", sys.argv[1])
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver("Nouvelle partie", 90)

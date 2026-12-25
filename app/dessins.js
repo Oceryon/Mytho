@@ -1,31 +1,27 @@
-// Les yeux des coupes grecques : le buveur qui levait sa coupe portait un masque.
-// Celui de droite est une copie à qui il manque le bas, comme la statue modelée par Dolos.
+// Les idoles des Cyclades : des figurines de marbre au visage lisse, où seul le nez est taillé.
+// Celle de Dolos est une copie. L'argile lui a manqué pour les pieds, comme dans la fable.
 
-const OEIL = "M8 108C42 46 138 40 166 106C173 126 181 139 194 150C171 152 155 147 145 139C108 170 46 160 8 108Z";
-const SOURCIL = "M6 72C48 2 146 -4 192 74C142 24 58 28 6 72Z";
+const COUPE = "M42 60H58V82C76 83 88 88 86 99C83 122 75 150 70 176L65 213H35L30 176C25 150 17 122 14 99C12 88 24 83 42 82Z"; // la copie s\'arrête aux chevilles
+const ENTIER = "M42 60H58V82C76 83 88 88 86 99C83 122 75 150 70 176L65 211L69 225Q58 232 51 223V214H49V223Q42 232 31 225L35 211L30 176C25 150 17 122 14 99C12 88 24 83 42 82Z";
+const TETE = "M27 9Q50 -1 73 9C80 30 70 69 50 69C30 69 20 30 27 9Z";
+const NEZ = "M50 22L55 45Q50 49 45 45Z";
+const TRAITS = "M24 115H70M30 126H75M50 162V211";
 
-const disques = `
-  <circle cx="92" cy="104" r="45" fill="var(--trait)"/>
-  <circle cx="92" cy="104" r="36" fill="var(--blanc-oeil)"/>
-  <circle cx="92" cy="104" r="29" fill="var(--pourpre)"/>
-  <circle cx="92" cy="104" r="15" fill="var(--pupille)"/>`;
-
-const oeil = (copie) => `
-  <g${copie ? ' transform="translate(400) scale(-1 1)"' : ""}>
-    <path class="sourcil" d="${SOURCIL}" fill="var(--trait)"/>
-    <g class="oeil">
-      <path d="${OEIL}" fill="var(--blanc-oeil)" stroke="var(--trait)" stroke-width="7" stroke-linejoin="round"/>
-      <g${copie ? ' clip-path="url(#argile)"' : ""}>${disques}</g>
-    </g>
+/** @param role "citoyen" (marbre), "imposteur" (rose, sans pieds) ou "blanc" (un simple contour) */
+export function idole(role) {
+  return `<g class="idole ${role}">
+    <path class="masse" d="${role === "imposteur" ? COUPE : ENTIER}"/><path class="masse" d="${TETE}"/>
+    <path class="trait" d="${TRAITS}"/><path class="nez" d="${NEZ}"/>
   </g>`;
+}
 
-/** Les deux yeux, ouverts ou fermés selon la classe « ouverts ». */
-export function yeux(ouverts) {
+/** Une rangée d'idoles posées sur la même ligne. */
+export function rangee(roles, classe = "") {
   const boite = document.createElement("div");
-  boite.className = "yeux" + (ouverts ? " ouverts" : "");
+  boite.className = `rangee ${classe}`.trim();
   boite.setAttribute("aria-hidden", "true");
-  boite.innerHTML = `<svg viewBox="0 0 400 172">
-    <clipPath id="argile"><rect x="0" y="0" width="200" height="126"/></clipPath>
-    ${oeil(false)}${oeil(true)}</svg>`;
+  const pas = 92;
+  boite.innerHTML = `<svg viewBox="0 0 ${roles.length * pas + 8} 230">${roles
+    .map((r, i) => `<g transform="translate(${i * pas})">${idole(r)}</g>`).join("")}</svg>`;
   return boite;
 }

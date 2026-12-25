@@ -124,12 +124,14 @@ test("les réglages : doublon refusé, rôles bornés, au moins une catégorie",
     await page.getByLabel("Prénom du joueur à ajouter").fill(nom);
     await page.keyboard.press("Enter");
   }
+  await page.getByText("Rôles").click();
   await expect(page.getByRole("button", { name: "Plus : Imposteurs" })).toBeDisabled();
   await page.getByRole("button", { name: "Moins : M. Blanc" }).click();
   await page.getByRole("button", { name: "Plus : Imposteurs" }).click();
   await expect(page.getByRole("status", { name: "Imposteurs" })).toHaveText("2");
   await page.getByRole("button", { name: "Revenir au conseil" }).click();
   await expect(page.getByRole("status", { name: "Imposteurs" })).toHaveText("1");
+  await page.getByText("Toutes les catégories").click();
   await page.getByRole("button", { name: "Tout décocher" }).click();
   await expect(page.getByRole("button", { name: "Choisis au moins une catégorie" })).toBeDisabled();
 });
@@ -148,6 +150,7 @@ test("mes mots servent de catégorie, sans que rien ne s'injecte", async ({ page
     await page.getByLabel("Prénom du joueur à ajouter").fill(nom);
     await page.keyboard.press("Enter");
   }
+  await page.getByText("Toutes les catégories").click();
   await page.getByRole("button", { name: "Tout décocher" }).click();
   await page.getByRole("checkbox", { name: "Mes mots" }).click();
   await page.getByRole("button", { name: "Distribuer les mots" }).click();
@@ -157,6 +160,7 @@ test("mes mots servent de catégorie, sans que rien ne s'injecte", async ({ page
 test("le minuteur sonne la fin", async ({ page }) => {
   await page.clock.install();
   await preparer(page, NOMS.slice(0, 3));
+  await page.getByText("Minuteur").click();
   await page.getByRole("radio", { name: "2 min" }).click();
   await page.getByRole("button", { name: "Distribuer les mots" }).click();
   await lireLesMots(page, NOMS.slice(0, 3));

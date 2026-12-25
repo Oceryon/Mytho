@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         vue = new WebView(this);
-        vue.setBackgroundColor(getColor(R.color.argile));
+        vue.setBackgroundColor(getColor(R.color.bleu));
         vue.setOverScrollMode(View.OVER_SCROLL_NEVER);
         vue.getSettings().setJavaScriptEnabled(true);
         vue.getSettings().setDomStorageEnabled(true);
@@ -105,14 +105,14 @@ public class MainActivity extends Activity {
 
     /** Ce que le jeu peut demander au téléphone. */
     private class Pont {
-        /** Icônes de la barre d'état : claires sur fond noir, sombres sur fond d'argile. */
+        /** Icônes du système, en haut et en bas de l'écran : claires sur fond de couleur, sombres sur fond blanc. */
         @JavascriptInterface
-        public void fond(boolean nuit) {
+        public void fond(boolean hautFonce, boolean basFonce) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
             runOnUiThread(() -> {
                 WindowInsetsController c = getWindow().getInsetsController();
-                int sombres = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                if (c != null) c.setSystemBarsAppearance(nuit ? 0 : sombres, sombres);
+                int enHaut = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS, enBas = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                if (c != null) c.setSystemBarsAppearance((hautFonce ? 0 : enHaut) | (basFonce ? 0 : enBas), enHaut | enBas);
             });
         }
     }

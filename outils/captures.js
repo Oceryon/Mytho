@@ -1,14 +1,14 @@
-// Photographie chaque écran avec des joueurs inventés : node outils/captures.js <dossier> [largeur] [hauteur]
+// Photographie chaque écran avec des joueurs inventés : node outils/captures.js <dossier> [largeur] [hauteur] [light|dark]
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { eliminer, lireLesMots, preparer } from "../essais/outils.js";
 
-const [dossier = "captures", largeur = "390", hauteur = "844"] = process.argv.slice(2);
+const [dossier = "captures", largeur = "390", hauteur = "844", theme = "light"] = process.argv.slice(2);
 mkdirSync(dossier, { recursive: true });
 const navigateur = await chromium.launch(process.env.CI ? {} : { channel: "msedge" });
 const page = await navigateur.newPage({
   baseURL: "http://localhost:8123", viewport: { width: +largeur, height: +hauteur }, deviceScaleFactor: 2,
-  hasTouch: true, locale: "fr-FR", reducedMotion: "reduce",
+  hasTouch: true, locale: "fr-FR", colorScheme: theme, reducedMotion: "reduce",
 });
 const NOMS = ["Alice", "Bruno", "Chloé", "David", "Emma"];
 let n = 0;
@@ -25,7 +25,9 @@ await page.reload();
 await page.getByRole("button", { name: "Règles" }).click();
 await photo("regles", true);
 await preparer(page, NOMS);
-await photo("preparation", true);
+await photo("preparation");
+for (const t of ["Rôles", "Mots", "Minuteur"]) await page.locator("summary", { hasText: t }).click();
+await photo("reglages", true);
 await page.getByRole("button", { name: "Distribuer les mots" }).click();
 await photo("distribution");
 const pave = page.getByRole("button", { name: "Maintiens pour voir" });

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nom">Dolos</string>
-    <color name="argile">#CF6033</color>
+    <color name="bleu">#1D43DC</color>
+    <!-- Décide aussi du thème clair ou sombre que la page reçoit. -->
     <style name="Dolos" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/argile</item>
-        <item name="android:statusBarColor">@color/argile</item>
-        <item name="android:navigationBarColor">@color/argile</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/bleu</item>
+        <item name="android:statusBarColor">@color/bleu</item>
+        <item name="android:navigationBarColor">@color/bleu</item>
     </style>
 </resources>

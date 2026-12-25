@@ -36,7 +36,7 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Pourquoi ce nom
 
-Dans une fable de Phèdre, Prométhée modèle la statue de la Vérité. Son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. C'est tout le jeu : un mensonge qui ressemble à la vérité et qui ne tient pas debout. Le deuxième O du titre et l'œil de droite sont des copies, eux aussi, à qui il manque le bas.
+Dans une fable de Phèdre, Prométhée modèle la statue de la Vérité. Son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. C'est tout le jeu : un mensonge qui ressemble à la vérité et qui ne tient pas debout. Les personnages sont des idoles des Cyclades, ces figurines de marbre au visage lisse. La rose est une copie : regardez ses pieds.
 
 ## Pour les développeurs
 
@@ -67,6 +67,6 @@ npm run empreinte   # après tout changement dans app/
 
 ## Licence
 
-[GPL-3.0 ou ultérieure](LICENSE). Polices [GFS Neohellenic](app/polices/LICENCE-neohellenic.txt) et [Bricolage Grotesque](app/polices/LICENCE-bricolage.txt), sous licence OFL.
+[GPL-3.0 ou ultérieure](LICENSE). Police [Bricolage Grotesque](app/polices/LICENCE-bricolage.txt), sous licence OFL.
 
 Dolos est un projet indépendant, sans lien avec les autres jeux du même genre.

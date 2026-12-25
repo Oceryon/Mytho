@@ -3,6 +3,8 @@ import { CATEGORIES, MES_MOTS } from "./mots.js";
 import { JOUEURS_MAX } from "./moteur.js";
 
 const CLE = "dolos.1";
+/** Les catégories de la version 1.0.0, qui n'enregistrait pas encore leur liste. */
+const PREMIERES = ["table", "animaux", "maison", "lieux", "metiers", "loisirs", "culture", "nature", "quotidien", "objets", "enfants"];
 
 const parDefaut = () => ({
   joueurs: [], // { nom, points }, dans l'ordre de la table
@@ -12,7 +14,11 @@ const parDefaut = () => ({
   blancs: 0,
   indice: { proches: false, secret: true },
   minuteur: 0, // en minutes, 0 pour aucun
+  son: true,
+  vibrations: true,
+  apparence: "auto", // "auto", "clair" ou "sombre"
   categories: CATEGORIES.map((c) => c.id),
+  connues: CATEGORIES.map((c) => c.id), // catégories qui existaient au dernier enregistrement
   vues: [], // paires déjà jouées
   mesMots: [], // paires ajoutées : [mot, mot voisin]
   partie: null,
@@ -34,11 +40,18 @@ export function relire(brut) {
     e.joueurs = lu.joueurs.filter((j) => texte(j?.nom)).slice(0, JOUEURS_MAX)
       .map((j) => ({ nom: j.nom, points: entier(j.points) ? j.points : 0 }));
   if (lu.mode === "secret") e.mode = "secret";
-  if (typeof lu.auto === "boolean") e.auto = lu.auto;
+  for (const c of ["auto", "son", "vibrations"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
   for (const c of ["imposteurs", "blancs", "minuteur"]) if (entier(lu[c])) e[c] = lu[c];
   for (const m of ["proches", "secret"])
     if (typeof lu.indice?.[m] === "boolean") e.indice[m] = lu.indice[m];
-  if (Array.isArray(lu.categories)) e.categories = lu.categories.filter((c) => ids.includes(c));
+  if (Array.isArray(lu.categories)) {
+    e.categories = lu.categories.filter((c) => ids.includes(c));
+    // Une nouvelle catégorie arrive cochée chez qui les avait toutes, et décochée chez qui avait choisi
+    const connues = Array.isArray(lu.connues) ? lu.connues : PREMIERES;
+    if (connues.every((c) => e.categories.includes(c) || !d.categories.includes(c)))
+      e.categories.push(...d.categories.filter((c) => !connues.includes(c)));
+  }
   if (Array.isArray(lu.vues)) e.vues = lu.vues.filter(texte);
   if (Array.isArray(lu.mesMots))
     e.mesMots = lu.mesMots.filter((p) => Array.isArray(p) && p.length === 2 && p.every(texte));
@@ -49,11 +62,15 @@ export function relire(brut) {
   return e;
 }
 
+/** Repart d'un téléphone neuf, sans changer d'objet : les écrans gardent leur référence. */
+export const toutEffacer = (etat) => Object.assign(etat, parDefaut());
+
 export function charger() {
   try { return relire(localStorage.getItem(CLE)); } catch { return parDefaut(); }
 }
 
 export function enregistrer(etat) {
+  etat.connues = CATEGORIES.map((c) => c.id);
   // Navigation privée ou mémoire pleine : on joue quand même, sans rien garder.
   try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { /* sans gravité */ }
 }

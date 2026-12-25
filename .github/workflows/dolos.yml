@@ -70,18 +70,24 @@ jobs:
           DOLOS_CLE_MDP: ${{ secrets.CLE_MDP }}
         run: |
           printf '%s' "$CLE_P12" | base64 -d > "$DOLOS_CLE"
-          gradle --no-daemon assembleRelease
-          rm -f "$DOLOS_CLE"
+          gradle assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../Dolos.apk
+          gradle -Pessai assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Dolos-ancien.apk
+          gradle --stop
+          rm -f "$DOLOS_CLE"
       - name: Contrôler la signature et les autorisations
         run: |
           outils="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$outils/apksigner" verify --print-certs Dolos.apk
-          "$outils/aapt2" dump permissions Dolos.apk | tee autorisations.txt
-          if grep -q INTERNET autorisations.txt; then echo "::error::L'application demande Internet"; exit 1; fi
+          "$outils/aapt2" dump permissions Dolos.apk | sed -n "s/^uses-permission: name='\(.*\)'/\1/p" | sort > obtenues.txt
+          printf 'android.permission.%s\n' INTERNET REQUEST_INSTALL_PACKAGES VIBRATE > attendues.txt
+          diff attendues.txt obtenues.txt || { echo "::error::Autorisations différentes de celles annoncées"; exit 1; }
           ls -l Dolos.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: apk, path: Dolos.apk, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: apk-ancien, path: Dolos-ancien.apk, retention-days: 7 }
 
   telephone:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -93,6 +99,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: apk }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: apk-ancien }
       - name: Donner l'accélération matérielle au téléphone simulé
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -107,7 +115,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          script: python3 outils/essai_android.py Dolos.apk
+          script: python3 outils/essai_android.py Dolos.apk Dolos-ancien.apk
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: telephone, path: captures-android, retention-days: 7 }

@@ -100,7 +100,7 @@ test("une partie se reprend après fermeture, et l'on revoit un mot oublié", as
   const lus = await lireLesMots(page, NOMS);
   await page.reload();
   await page.getByRole("button", { name: "Reprendre la partie" }).click();
-  await page.getByRole("button", { name: "J'ai oublié mon mot" }).click();
+  await page.getByRole("button", { name: "Mot oublié ou inconnu" }).click();
   await page.getByRole("button", { name: "Chloé" }).click();
   await page.getByRole("button", { name: "Maintiens pour voir" }).hover();
   await page.mouse.down();
@@ -131,18 +131,21 @@ test("les réglages : doublon refusé, rôles bornés, au moins une catégorie",
   await expect(page.getByRole("status", { name: "Imposteurs" })).toHaveText("2");
   await page.getByRole("button", { name: "Revenir au conseil" }).click();
   await expect(page.getByRole("status", { name: "Imposteurs" })).toHaveText("1");
-  await page.getByText("Toutes les catégories").click();
+  await page.locator("#titre-mots").click();
   await page.getByRole("button", { name: "Tout décocher" }).click();
   await expect(page.getByRole("button", { name: "Choisis au moins une catégorie" })).toBeDisabled();
 });
 
 test("mes mots servent de catégorie, sans que rien ne s'injecte", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Mes mots" }).click();
   await page.getByLabel("Mot", { exact: true }).fill("<b>Tonton</b>");
   await page.getByLabel("Mot voisin").fill("Parrain");
   await page.getByRole("button", { name: "Ajouter la paire" }).click();
   await expect(page.getByText("<b>Tonton</b> / Parrain")).toBeVisible();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.getByRole("heading", { name: "Réglages" })).toBeVisible();
   await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Nouvelle partie" }).click();
   const noms = NOMS.slice(0, 3);
@@ -150,7 +153,7 @@ test("mes mots servent de catégorie, sans que rien ne s'injecte", async ({ page
     await page.getByLabel("Prénom du joueur à ajouter").fill(nom);
     await page.keyboard.press("Enter");
   }
-  await page.getByText("Toutes les catégories").click();
+  await page.locator("#titre-mots").click();
   await page.getByRole("button", { name: "Tout décocher" }).click();
   await page.getByRole("checkbox", { name: "Mes mots" }).click();
   await page.getByRole("button", { name: "Distribuer les mots" }).click();

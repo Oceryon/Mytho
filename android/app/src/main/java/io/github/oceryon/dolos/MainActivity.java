@@ -3,6 +3,7 @@ package io.github.oceryon.dolos;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -19,12 +20,16 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.Locale;
 import java.util.Map;
 
-/** Affiche le jeu embarqué dans l'application, sans jamais passer par le réseau. */
+/** Affiche le jeu embarqué dans l'application. La page n'a pas accès au réseau : seule MiseAJour s'en sert, sur demande. */
 public class MainActivity extends Activity {
 
     /** Nom de domaine que Google réserve aux fichiers embarqués : il ne mène nulle part. */
@@ -33,7 +38,10 @@ public class MainActivity extends Activity {
             "html", "text/html", "js", "text/javascript", "css", "text/css", "svg", "image/svg+xml",
             "png", "image/png", "woff2", "font/woff2", "webmanifest", "application/manifest+json");
 
+    private static MainActivity ouverte; // pour lui transmettre la réponse d'Android à une installation
+
     private WebView vue;
+    private volatile String nouvelle; // version trouvée, en attente d'installation
     private int haut, bas;
 
     @Override
@@ -42,6 +50,7 @@ public class MainActivity extends Activity {
         // Le téléphone passe de main en main : l'écran reste allumé tant que le jeu est ouvert.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        ouverte = this;
         vue = new WebView(this);
         vue.setBackgroundColor(getColor(R.color.bleu));
         vue.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -49,6 +58,7 @@ public class MainActivity extends Activity {
         vue.getSettings().setDomStorageEnabled(true);
         vue.getSettings().setAllowFileAccess(false);
         vue.getSettings().setAllowContentAccess(false);
+        vue.getSettings().setBlockNetworkLoads(true);
         vue.setWebViewClient(new Embarque());
         vue.addJavascriptInterface(new Pont(), "DolosAndroid");
 
@@ -99,12 +109,59 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (ouverte == this) ouverte = null;
         vue.destroy();
         super.onDestroy();
     }
 
+    /** Dit au jeu où en est la mise à jour ; voir dolosMaj dans app.js. */
+    static void repondre(String etat, String version, String raison) {
+        MainActivity a = ouverte;
+        if (a == null) return;
+        JSONObject r = new JSONObject();
+        try {
+            r.put("etat", etat).put("version", version).put("raison", raison);
+        } catch (JSONException impossible) {
+            return;
+        }
+        a.runOnUiThread(() -> {
+            if (ouverte == a) a.vue.evaluateJavascript("window.dolosMaj(" + r + ")", null);
+        });
+    }
+
+    private void chercher() {
+        try {
+            String derniere = MiseAJour.derniere();
+            String actuelle = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            nouvelle = MiseAJour.plusRecente(derniere, actuelle) ? derniere : null;
+            repondre(nouvelle == null ? "ajour" : "disponible", nouvelle, null);
+        } catch (IOException | PackageManager.NameNotFoundException rate) {
+            repondre("echec", null, "Impossible de joindre GitHub. Es-tu connecté à Internet ?");
+        }
+    }
+
+    private void installer() {
+        String version = nouvelle;
+        if (version == null) return;
+        try {
+            MiseAJour.installer(getApplicationContext(), version);
+        } catch (IOException | GeneralSecurityException | RuntimeException rate) {
+            repondre("echec", null, "Le téléchargement n'a pas abouti. Rien n'a changé.");
+        }
+    }
+
     /** Ce que le jeu peut demander au téléphone. */
     private class Pont {
+        @JavascriptInterface
+        public void chercherMiseAJour() {
+            new Thread(MainActivity.this::chercher).start();
+        }
+
+        @JavascriptInterface
+        public void installerMiseAJour() {
+            new Thread(MainActivity.this::installer).start();
+        }
+
         /** Icônes du système, en haut et en bas de l'écran : claires sur fond de couleur, sombres sur fond blanc. */
         @JavascriptInterface
         public void fond(boolean hautFonce, boolean basFonce) {

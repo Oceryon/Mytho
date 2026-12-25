@@ -413,6 +413,131 @@ Rouge à lèvres|Vernis à ongles
 Peigne|Brosse à cheveux
 Corde|Ficelle
 Ballon|Bulle de savon`],
+  fetes: ["Fêtes et traditions", `
+Noël|Nouvel An
+Pâques|Chandeleur
+Halloween|Carnaval
+Saint-Valentin|Fête des mères
+Fête nationale|Fête de la musique
+Bûche de Noël|Galette des rois
+Sapin de Noël|Crèche
+Guirlande|Boule de Noël
+Cadeau|Enveloppe
+Chocolats de Pâques|Calendrier de l'avent
+Poisson d'avril|Canular
+Muguet du 1er mai|Bouquet de mariée
+Pétard|Cotillon
+Confettis|Serpentins
+Piñata|Chasse au trésor
+Bal masqué|Soirée pyjama
+Discothèque|Concert
+Fête foraine|Cirque
+Grande roue|Montagnes russes
+Manège|Autos tamponneuses
+Pomme d'amour|Churros
+Kermesse|Brocante
+Défilé|Procession
+Majorette|Pom-pom girl
+Fanfare|Orchestre
+Discours|Toast
+Demoiselle d'honneur|Témoin
+Alliance|Bague de fiançailles
+Robe de mariée|Robe de soirée
+Smoking|Costume
+Pièce montée|Gâteau d'anniversaire
+Dragées|Bonbons
+Faire-part|Invitation
+Nappe|Chemin de table
+Traiteur|Buffet
+Crémaillère|Fête des voisins
+Lune de miel|Croisière
+Départ à la retraite|Remise de diplôme
+Réveillon|Banquet
+Minuit|Midi`],
+  monde: ["Autour du monde", `
+Madrid|Barcelone
+Marseille|Nice
+Lyon|Bordeaux
+Strasbourg|Lille
+La Réunion|La Guadeloupe
+Alsace|Savoie
+Moulin Rouge|Opéra Garnier
+Notre-Dame de Paris|Sacré-Cœur
+Louvre|Château de Versailles
+Mont Blanc|Everest
+Mont-Saint-Michel|Carcassonne
+Seine|Loire
+Statue de la Liberté|Big Ben
+Colisée|Tour de Pise
+Pyramides|Sphinx
+Grande Muraille|Mur de Berlin
+Taj Mahal|Alhambra
+New York|Los Angeles
+Istanbul|Le Caire
+Venise|Amsterdam
+Tokyo|Pékin
+Rio de Janeiro|Buenos Aires
+Las Vegas|Monaco
+Hollywood|Cannes
+Cuba|Jamaïque
+Italie|Grèce
+Pologne|Hongrie
+Allemagne|Autriche
+Suède|Norvège
+Irlande|Écosse
+Canada|États-Unis
+Mexique|Brésil
+Japon|Chine
+Inde|Thaïlande
+Maroc|Tunisie
+Égypte|Jordanie
+Australie|Nouvelle-Zélande
+Islande|Groenland
+Sahara|Amazonie
+Pôle Nord|Pôle Sud`],
+  ecrans: ["Écrans et musique", `
+Netflix|YouTube
+Instagram|TikTok
+Facebook|LinkedIn
+WhatsApp|Messenger
+Google|Wikipédia
+Série|Feuilleton
+Dessin animé|Bande dessinée
+Comédie musicale|Opéra
+Film d'horreur|Film policier
+Western|Film de guerre
+Documentaire|Journal télévisé
+Météo|Horoscope
+Publicité|Bande-annonce
+Télé-réalité|Jeu télévisé
+Koh-Lanta|Fort Boyard
+The Voice|Star Academy
+Top Chef|Le Meilleur Pâtissier
+Friends|The Big Bang Theory
+Kaamelott|Monty Python
+Game of Thrones|Le Seigneur des anneaux
+Jurassic Park|King Kong
+Les Dents de la mer|Le Grand Bleu
+Matrix|Terminator
+Retour vers le futur|Doctor Who
+La Reine des neiges|Vaiana
+Le Roi lion|Le Livre de la jungle
+Toy Story|Cars
+Intouchables|Bienvenue chez les Ch'tis
+Les Bronzés|Camping
+Louis de Funès|Bourvil
+Charlie Chaplin|Mr. Bean
+Johnny Hallyday|Elvis Presley
+Édith Piaf|Barbara
+ABBA|Queen
+Les Beatles|Les Rolling Stones
+Michael Jackson|Prince
+Beyoncé|Rihanna
+Rap|Slam
+Rock|Métal
+Vinyle|Cassette
+Casque audio|Enceinte
+Podcast|Radio`],
   enfants: ["Pour les petits", `
 Chaton|Chiot
 Vache|Taureau

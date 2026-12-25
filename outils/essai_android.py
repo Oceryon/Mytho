@@ -143,3 +143,56 @@ devant = adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "repl
 if re.search(r"topResumedActivity=.*" + re.escape(PAQUET), devant):
     sys.exit("Le bouton retour ne sort pas de l'application depuis l'accueil")
 print("Partie jouée, reprise après fermeture, sortie par le bouton retour.")
+
+
+# --- Mise à jour : une fausse version ancienne trouve la dernière publiée, la télécharge et l'installe ---
+
+def version():
+    m = re.search(r"versionName=(\S+)", adb("shell", "dumpsys", "package", PAQUET).decode("utf-8", "replace"))
+    return m[1] if m else None
+
+
+def descendre_jusqu_a(texte):
+    """Le bouton est plus bas que l'écran : on fait défiler jusqu'à le voir en entier."""
+    for _ in range(15):
+        point = zone(ecran(), texte)
+        if point and 300 < point[1] < 2200:
+            return point
+        adb("shell", "input", "swipe", "540", "1700", "540", "1000", "400")
+        time.sleep(1)
+    photo("echec")
+    sys.exit(f"Introuvable en faisant défiler : {texte}")
+
+
+adb("uninstall", PAQUET)
+adb("install", sys.argv[2])
+assert version() == "0.9.0", version()
+adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")  # la question posée une fois par Android
+adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+toucher("Réglages")
+trouver("La partie")
+photo("6-reglages")
+x, y = descendre_jusqu_a("Chercher une mise à jour")
+photo("7-application")
+adb("shell", "input", "tap", str(x), str(y))
+trouver("est disponible")
+photo("8-disponible")
+x, y = descendre_jusqu_a("Installer la version")
+adb("shell", "input", "tap", str(x), str(y))
+trouver("update this app")
+photo("9-confirmation")
+m = re.search(r'text="Update"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ecran())
+if not m:
+    sys.exit("Android ne propose pas le bouton de mise à jour")
+x1, y1, x2, y2 = map(int, m.groups())
+adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+for _ in range(40):
+    if version() not in ("0.9.0", None):
+        break
+    time.sleep(1)
+else:
+    photo("echec")
+    sys.exit("La version installée n'a pas changé")
+adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+trouver("Nouvelle partie")
+print("Mise à jour faite depuis l'application, de 0.9.0 à", version())

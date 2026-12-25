@@ -14,9 +14,11 @@ Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans c
 
 - **iPhone et iPad** : ouvrir [oceryon.github.io/Dolos](https://oceryon.github.io/Dolos/) dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
 - **Android, sans rien télécharger** : ouvrir la même adresse dans Chrome, puis « Installer l'application ».
-- **Android, avec le fichier APK** : télécharger [Dolos.apk](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent.
+- **Android, avec le fichier APK** : dans Chrome, télécharger [Dolos.apk](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent. Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK : préférer la méthode précédente.
 
-Dans les trois cas, le jeu marche ensuite sans connexion.
+Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari.
+
+**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. Dans l'application Android, c'est Réglages, puis « Chercher une mise à jour » (à partir de la version 1.1.0).
 
 ## Deux façons de jouer
 
@@ -27,12 +29,14 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Ce qu'il y a dedans
 
-- 440 paires de mots en onze catégories, dont une pour les petits. Aucune ne revient avant que toutes aient servi.
+- 562 paires de mots en quatorze catégories, dont une pour les petits. Aucune ne revient avant que toutes aient servi.
 - « Mes mots » pour ajouter vos propres paires.
 - Le mot ne s'affiche que tant qu'on appuie : personne ne le lit en passant le téléphone.
 - Répartition des rôles conseillée selon le nombre de joueurs, et modifiable.
-- Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir, partie reprise là où on l'avait laissée.
-- Rien ne quitte le téléphone. L'application Android n'a même pas l'autorisation d'aller sur Internet.
+- Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.
+- Un écran de réglages : rôles, catégories, minuteur, apparence claire ou sombre, son, vibrations.
+- Un code QR pour passer le jeu à ses voisins de table.
+- Prénoms, mots et points restent dans le téléphone. L'application Android ne se connecte que si l'on appuie sur « Chercher une mise à jour », et seulement à GitHub.
 
 ## Pourquoi ce nom
 
@@ -48,7 +52,7 @@ Du JavaScript sans bibliothèque ni étape de construction : le dossier `app/` e
 | `app/mots.js` | Les paires de mots |
 | `app/app.js`, `app/style.css`, `app/dessins.js` | Les écrans |
 | `app/sw.js` | Le mode hors connexion |
-| `android/` | L'application Android, une seule classe Java autour de `app/` |
+| `android/` | L'application Android : une fenêtre sur `app/`, et la mise à jour |
 | `tests/`, `essais/` | Essais des règles, puis vraies parties dans un navigateur |
 
 Il faut Node.js 24.
@@ -63,7 +67,7 @@ npm run empreinte   # après tout changement dans app/
 
 **Ajouter des mots** : une ligne `mot|mot voisin` dans `app/mots.js`, puis `npm run empreinte` et `npm test`.
 
-**Publier une version** : changer le numéro dans `package.json`, `app/app.js` et `android/app/build.gradle` (avec `versionCode`), décrire la version dans `CHANGELOG.md`, puis pousser une étiquette `v1.2.3`. GitHub fabrique l'application, y joue une partie sur un téléphone simulé et ne la publie que si tout passe.
+**Publier une version** : changer le numéro dans `package.json`, `app/app.js` et `android/app/build.gradle` (avec `versionCode`), décrire la version dans `CHANGELOG.md`, puis pousser une étiquette `v1.2.3`. GitHub fabrique l'application, y joue une partie sur un téléphone simulé, y met à jour une version ancienne, et ne publie que si tout passe.
 
 ## Licence
 

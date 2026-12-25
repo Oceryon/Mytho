@@ -3,7 +3,8 @@ import javax.inject.Inject
 plugins { id 'com.android.application' version '9.5.3' }
 
 // L'application n'est qu'une fenêtre sur le dossier app/ du dépôt, embarqué tel quel.
-// Aucune bibliothèque : tout tient dans MainActivity.java.
+// Aucune bibliothèque. Avec -Pessai, une fausse version ancienne, pour essayer la mise à jour.
+def essai = project.hasProperty('essai')
 abstract class CopierLeJeu extends DefaultTask {
     @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getJeu()
     @OutputDirectory abstract DirectoryProperty getSortie()
@@ -32,8 +33,9 @@ android {
         applicationId 'io.github.oceryon.dolos'
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 2
+        versionName "1.1.0"
+        if (essai) { versionCode 1; versionName "0.9.0" }
     }
     signingConfigs {
         publication {

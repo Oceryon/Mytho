@@ -1,10 +1,27 @@
+import javax.inject.Inject
+
 plugins { id 'com.android.application' version '9.5.3' }
 
 // L'application n'est qu'une fenêtre sur le dossier app/ du dépôt, embarqué tel quel.
 // Aucune bibliothèque : tout tient dans MainActivity.java.
-def web = tasks.register('copierLeJeu', Copy) {
-    from('../../app') { exclude 'sw.js', 'icones/partage.png' }
-    into layout.buildDirectory.dir('jeu/app')
+abstract class CopierLeJeu extends DefaultTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getJeu()
+    @OutputDirectory abstract DirectoryProperty getSortie()
+    @Inject abstract FileSystemOperations getFichiers()
+
+    @TaskAction
+    void copier() {
+        fichiers.sync {
+            from(jeu) { into 'app'; exclude 'sw.js', 'icones/partage.png' }
+            into sortie
+        }
+    }
+}
+
+def web = tasks.register('copierLeJeu', CopierLeJeu) { jeu = file('../../app') }
+
+androidComponents {
+    onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(web) { it.sortie } }
 }
 
 android {
@@ -41,8 +58,5 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('jeu')
     dependenciesInfo { includeInApk false; includeInBundle false }
 }
-
-tasks.named('preBuild') { dependsOn web }

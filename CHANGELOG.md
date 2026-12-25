@@ -1,6 +1,8 @@
 # Versions
 
-## 1.5.0
+## 1.5.1
+
+La 1.5.0 n'a pas été publiée : un réglage dépassait sur les petits écrans en gros caractères.
 
 - Deux rôles spéciaux facultatifs, donnés en secret en plus du mot : le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant.
 - Un temps de parole par joueur, de 15 à 60 secondes, qui repart tout seul au suivant.

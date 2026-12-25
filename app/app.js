@@ -4,9 +4,9 @@ import { charger, enregistrer, relire, toutEffacer } from "./memoire.js";
 import { coder, coderSauvegarde, lirePaires, lireSauvegarde, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.5.0";
+export const VERSION = "1.5.1";
 /** Annoncées une fois à l'accueil, à qui jouait déjà. */
-const NOUVEAUTES = { version: "1.5.0", textes: [
+const NOUVEAUTES = { version: "1.5.1", textes: [
   ["Deux rôles spéciaux", "Le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant. À activer dans « Rôles »."],
   ["Un temps de parole pour chacun", "De 15 à 60 secondes, dans « Minuteur ». Il repart tout seul au joueur suivant."],
   ["Revoir la partie", "À la fin, manche par manche : qui a dit quoi, et qui est sorti."],
@@ -317,9 +317,9 @@ function compteur(cle, nom, aide) {
   };
   return h("div", { class: "compteur" },
     h("div", {}, h("strong", {}, nom), h("small", {}, aide)),
-    bouton("−", () => changer(-1), { class: "rond", id: `${cle}-moins`, disabled: !permis(-1), "aria-label": `Moins : ${nom}` }),
+    h("div", { class: "pas" }, bouton("−", () => changer(-1), { class: "rond", id: `${cle}-moins`, disabled: !permis(-1), "aria-label": `Moins : ${nom}` }),
     h("output", { "aria-label": nom }, String(c[cle])),
-    bouton("+", () => changer(1), { class: "rond", id: `${cle}-plus`, disabled: !permis(1), "aria-label": `Plus : ${nom}` }));
+    bouton("+", () => changer(1), { class: "rond", id: `${cle}-plus`, disabled: !permis(1), "aria-label": `Plus : ${nom}` })));
 }
 
 /** Choix unique sous forme de boutons radio habillés. */

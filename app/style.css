@@ -211,8 +211,9 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 .etiquettes small { font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .etiquettes span { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 .8rem; font-size: 1rem; font-weight: 600; border-radius: 1.4rem; }
 
-.compteur { display: flex; align-items: center; gap: .25rem; }
-.compteur > div { flex: 1; display: grid; }
+.compteur { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.compteur .pas { display: flex; align-items: center; gap: .25rem; margin-left: auto; }
+.compteur > :first-child { flex: 1; display: grid; }
 .compteur output { width: 2.25rem; text-align: center; font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .compteur .rond { box-shadow: inset 0 0 0 2px var(--filet); }
 .bascule { display: flex; gap: .85rem; align-items: start; padding: .35rem 0; cursor: pointer; }

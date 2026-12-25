@@ -2,6 +2,7 @@ package io.github.oceryon.dolos;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
@@ -28,6 +29,7 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Affiche le jeu embarqué dans l'application. La page n'a pas accès au réseau : seule MiseAJour s'en sert, sur demande. */
 public class MainActivity extends Activity {
@@ -43,6 +45,10 @@ public class MainActivity extends Activity {
     private WebView vue;
     private volatile String nouvelle; // version trouvée, en attente d'installation
     private int haut, bas;
+
+    /** Au-delà, ce n'est ni une liste de mots ni une sauvegarde. */
+    private static final int MESSAGE_MAX = 400_000;
+    private final AtomicReference<String> recu = new AtomicReference<>(); // message partagé vers Mytho, que le jeu vient chercher
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -69,7 +75,25 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::retour);
 
+        if (etat == null) garder(getIntent());
         vue.loadUrl("https://" + HOTE + "/");
+    }
+
+    /** Un message arrive alors que le jeu est déjà ouvert. S'il finit de se charger, il le trouvera seul. */
+    @Override
+    protected void onNewIntent(Intent demande) {
+        super.onNewIntent(demande);
+        if (garder(demande)) vue.evaluateJavascript("window.mythoRecu && window.mythoRecu()", null);
+    }
+
+    /** Met de côté le texte partagé vers Mytho. Rouvrir le jeu depuis les applications récentes ne le renvoie pas. */
+    private boolean garder(Intent demande) {
+        if (!Intent.ACTION_SEND.equals(demande.getAction())
+                || (demande.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        CharSequence texte = demande.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (texte == null || texte.length() == 0 || texte.length() > MESSAGE_MAX) return false;
+        recu.set(texte.toString());
+        return true;
     }
 
     /** Le jeu passe sous les barres du système ; il reçoit leur hauteur pour s'en écarter. */
@@ -160,6 +184,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installerMiseAJour() {
             new Thread(MainActivity.this::installer).start();
+        }
+
+        /** Le message partagé vers Mytho, une seule fois, ou null. */
+        @JavascriptInterface
+        public String recu() {
+            return recu.getAndSet(null);
+        }
+
+        /** Laisse le joueur choisir l'application qui enverra ce texte, sauf Mytho lui-même. */
+        @JavascriptInterface
+        public void partager(String texte) {
+            Intent envoi = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texte);
+            Intent choix = Intent.createChooser(envoi, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                    new ComponentName[]{new ComponentName(MainActivity.this, MainActivity.class)});
+            runOnUiThread(() -> startActivity(choix));
         }
 
         /** Icônes du système, en haut et en bas de l'écran : claires sur fond de couleur, sombres sur fond blanc. */

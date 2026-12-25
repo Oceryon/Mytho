@@ -1,5 +1,16 @@
 # Versions
 
+## 1.6.0
+
+- Une partie en un seul vote, au choix : elle s'arrête au premier éliminé.
+- Le bilan de la soirée : podium, titres, et un message à envoyer aux joueurs.
+- L'application Android envoie le bilan, les mots, la sauvegarde ou le lien par l'application de votre choix, sans passer par le presse-papiers.
+- Elle reçoit aussi : un message partagé vers Mytho y dépose ses mots, ou propose sa sauvegarde.
+- Qui quitte la table retrouve ses points en revenant. Après huit heures sans jouer, Mytho propose de repartir de zéro.
+- La même personne n'ouvre plus deux parties de suite.
+- Sur un petit écran ou en gros caractères, les prénoms ne disparaissent plus à côté des points.
+- Tous les écrans passent un contrôle automatique de lisibilité et d'accessibilité, en clair et en sombre.
+
 ## 1.5.1
 
 La 1.5.0 n'a pas été publiée : un réglage dépassait sur les petits écrans en gros caractères.

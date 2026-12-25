@@ -68,7 +68,8 @@ export function choisirPaire(candidates, vues, tirer = hasard) {
  * Distribue les rôles.
  * @param noms      noms des joueurs, dans l'ordre où ils sont assis
  * @param paire     { mots: [a, b], categorie }
- * @param reglages  { mode, imposteurs, blancs, indice, pouvoirs: { juge, vengeur } }
+ * @param reglages  { mode, imposteurs, blancs, indice, pouvoirs: { juge, vengeur }, courte, ouvreur }
+ *                  `courte` : un seul vote ; `ouvreur` : le prénom de celui qui a ouvert la partie d'avant
  */
 export function creerPartie(noms, paire, reglages, tirer = hasard) {
   const n = noms.length;
@@ -95,9 +96,13 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
   const premiers = joueurs
     .map((_, i) => i)
     .filter((i) => reglages.indice || joueurs[i].role !== "blanc");
+  // Personne n'ouvre deux parties de suite. Seulement quand tout le monde peut ouvrir : écarter à la fois
+  // le dernier ouvreur et celui qui n'a pas de mot désignerait presque ce dernier dans une petite table.
+  const autres = premiers.length === n ? premiers.filter((i) => noms[i] !== reglages.ouvreur) : premiers;
 
   return {
     mode: reglages.mode,
+    courte: Boolean(reglages.courte),
     indice: Boolean(reglages.indice),
     categorie: paire.categorie,
     motCitoyen,
@@ -107,7 +112,7 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
     tour: 1, // tour de parole dans la manche
     indices: [], // ce que chacun a dit : { manche, tour, i, texte }
     sorties: [], // qui est sorti : { manche, i, par }, `par` étant le Vengeur qui l'emporte
-    premier: premiers[tirer(premiers.length)],
+    premier: autres[tirer(autres.length)],
     dernierElimine: null,
     aDevine: false,
     gagnants: null, // "citoyens", "imposteurs" ou "blanc"
@@ -155,6 +160,8 @@ export const dejaDit = (partie, i, texte) =>
   indicesDe(partie).find((d) => d.texte && !deCeTour(partie, i)(d) && normaliser(d.texte) === normaliser(texte))?.i;
 
 function verdict(partie) {
+  // Un seul vote : il suffit qu'un menteur soit sorti
+  if (partie.courte) return menteurSorti(partie) ? "citoyens" : "imposteurs";
   const restants = vivants(partie);
   const citoyens = restants.filter((j) => j.role === "citoyen").length;
   if (citoyens === restants.length) return "citoyens";
@@ -162,16 +169,18 @@ function verdict(partie) {
   return null;
 }
 
+const menteurSorti = (partie) => partie.joueurs.some((j) => j.elimine && j.role !== "citoyen");
+
 /** M. Blanc tente sa chance avant que la partie ne reprenne ou ne s'achève. */
 export const doitDeviner = (partie) =>
   partie.gagnants === null && partie.dernierElimine !== null &&
   partie.joueurs[partie.dernierElimine].role === "blanc" && !partie.aDevine;
 
-/** Le Vengeur emporte quelqu'un en sortant, sauf s'il ne reste plus d'adversaire. Le verdict attend son choix. */
+/** Le Vengeur emporte quelqu'un en sortant, sauf si les citoyens ont déjà gagné. Le verdict attend son choix. */
 export const doitVenger = (partie) =>
   partie.gagnants === null && partie.dernierElimine !== null &&
   partie.joueurs[partie.dernierElimine].pouvoir === "vengeur" &&
-  vivants(partie).some((j) => j.role !== "citoyen");
+  vivants(partie).some((j) => j.role !== "citoyen") && !(partie.courte && menteurSorti(partie));
 
 /** Le Juge encore en jeu, celui qui tranche les égalités. */
 export const juge = (partie) => vivants(partie).find((j) => j.pouvoir === "juge");

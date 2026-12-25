@@ -9,7 +9,7 @@ test.beforeEach(({ page }) => {
 const noms = ["Alice", "Bruno", "Chloé"];
 const bouton = (page, name) => page.getByRole("button", { name, exact: true });
 const lancer = async (page) => { await bouton(page, "Distribuer les mots").click(); return lireLesMots(page, noms); };
-const assis = (page, nom) => page.getByRole("button", { name: new RegExp(`^Asseoir ${nom}, `) });
+const assis = (page, nom) => page.getByRole("button", { name: new RegExp(`^Asseoir ${nom} `) });
 const parle = async (page) => (await page.locator("h1 .nom").textContent());
 
 test("les indices se notent à la suite, se corrigent et se relisent au vote", async ({ page }) => {

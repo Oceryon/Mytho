@@ -152,6 +152,15 @@ ol.joueurs li::before { counter-increment: place; content: counter(place); width
 .joueurs input:not([type=radio], [type=checkbox]) { box-shadow: none; background: none; padding-inline: .25rem; font-weight: 650; min-height: 3rem; border-radius: .5rem; }
 .joueurs .points { font-size: .875rem; padding-inline: .5rem; white-space: nowrap; color: var(--doux); }
 .joueurs .rond { color: var(--doux); }
+@container (max-width: 18rem) {
+  /* Petit écran ou gros caractères : les points passent sous le prénom, qui sinon n'aurait plus de place */
+  ol.joueurs li { display: grid; grid-template-columns: 1.15rem minmax(0, 1fr) 44px 44px; padding: 0 0 0 .75rem; }
+  ol.joueurs li::before, ol.joueurs .rond { grid-row: 1 / span 2; }
+  ol.joueurs input:not([type=radio], [type=checkbox]) { grid-area: 1 / 2; padding-inline: .15rem 0; }
+  ol.joueurs .points { grid-area: 2 / 2; padding: 0 .15rem .5rem; }
+  ol.joueurs .rond { grid-column: 3; width: 44px; padding: 0; }
+  ol.joueurs .rond:last-child { grid-column: 4; }
+}
 .dedans .joueurs { background: none; margin-inline: -1rem; }
 .tables button:first-child { padding: .6rem 0; text-align: left; border-radius: .5rem; }
 .tables span { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -318,6 +327,28 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 .titres dd small { display: block; margin-top: .2rem; font-weight: 450; letter-spacing: 0; line-height: 1.35; }
 .palmares { padding-bottom: var(--sous); }
 .palmares .bilan { padding-top: .75rem; }
+
+/* Bilan de la soirée */
+.soiree { padding-bottom: var(--sous); }
+.podium { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: end; }
+.podium li { display: grid; justify-items: center; text-align: center; gap: .1rem; }
+.podium li:nth-child(1) { order: 2; }
+.podium li:nth-child(2) { order: 1; }
+.podium li:nth-child(3) { order: 3; }
+.podium .rangee { height: 6.5rem; margin: 0 0 .35rem; }
+:root:not([data-nuit]) .podium .masse { fill: var(--bleu); }
+:root:not([data-nuit]) .podium .trait { stroke: #8ea4f5; }
+:root:not([data-nuit]) .podium .nez { fill: #8ea4f5; }
+.podium strong { max-width: 100%; font-size: 1.125rem; font-weight: 750; line-height: 1.1; overflow-wrap: anywhere; }
+.podium .marche { display: grid; place-content: center; width: 100%; height: 2.5rem; margin-top: .35rem; border-radius: .75rem .75rem 0 0; background: var(--surface); font-size: 1.5rem; font-weight: 800; }
+.podium .rang-2 .marche { height: 3.75rem; }
+.podium .rang-1 .marche { height: 5.5rem; background: var(--choix); color: var(--sur-choix); }
+.suivants { list-style: none; padding: 0; display: grid; }
+.suivants li { display: flex; align-items: baseline; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--filet); }
+.suivants li:first-child { border-top: 0; }
+.suivants span { flex: none; min-width: 1.5rem; color: var(--doux); font-variant-numeric: tabular-nums; }
+.suivants strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.suivants small { flex: none; }
 
 /* Indices notés */
 [hidden] { display: none !important; }

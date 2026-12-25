@@ -1,24 +1,26 @@
 import * as moteur from "./moteur.js";
 import { CATEGORIES, MES_MOTS, nomCategorie } from "./mots.js";
-import { charger, enregistrer, relire, toutEffacer } from "./memoire.js";
+import { charger, enregistrer, relire, soireeVide, toutEffacer } from "./memoire.js";
 import { coder, coderSauvegarde, lirePaires, lireSauvegarde, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.5.1";
-/** Annoncées une fois à l'accueil, à qui jouait déjà. */
-const NOUVEAUTES = { version: "1.5.1", textes: [
-  ["Deux rôles spéciaux", "Le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant. À activer dans « Rôles »."],
-  ["Un temps de parole pour chacun", "De 15 à 60 secondes, dans « Minuteur ». Il repart tout seul au joueur suivant."],
-  ["Revoir la partie", "À la fin, manche par manche : qui a dit quoi, et qui est sorti."],
-  ["Une fiche par joueur", "Dans le palmarès, touche un prénom pour le corriger, ou pour réunir deux fiches."],
-  ["Une sauvegarde", "Emporte scores, mots et réglages sur un autre téléphone, depuis les réglages."],
-  ["Les mots écartés", "Retrouve leur liste dans les réglages, pour les reprendre un par un."],
-] };
+export const VERSION = "1.6.0";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
 /** L'application Android sert les mêmes fichiers depuis cette adresse réservée, sans réseau. */
 const DANS_ANDROID = location.hostname === "appassets.androidplatform.net";
+/** Annoncées une fois à l'accueil, à qui jouait déjà. */
+const NOUVEAUTES = { version: "1.6.0", textes: [
+  ["Une partie en un seul vote", "Le premier éliminé décide de tout. À activer dans « Vote »."],
+  ["Le bilan de la soirée", "Un podium à envoyer aux joueurs, à la fin d'une partie ou dans le palmarès."],
+  ...(DANS_ANDROID ? [
+    ["Envoyer d'un appui", "Le bilan, tes mots ou ta sauvegarde partent dans l'application de ton choix."],
+    ["Recevoir des mots", "Dans une autre application, partage un message vers Mytho : ses mots ou sa sauvegarde arrivent tout seuls."],
+  ] : []),
+  ["Les absents gardent leurs points", "Qui quitte la table retrouve son score en revenant, jusqu'à la remise à zéro."],
+  ["Chacun son tour", "La même personne n'ouvre plus deux parties de suite."],
+] };
 
 const etat = charger();
 const racine = document.getElementById("jeu");
@@ -60,7 +62,7 @@ const grandMot = (texte, classe) => h("span", { class: classe, style: `--largeur
 
 const ECRANS = {
   accueil, preparation, distribution, discussion, oubli, vote, urne, depouillement, revelation, fin,
-  regles, decouvrir, palmares, fiche, mesMots, ecartes, sauvegarde, nouveautes, juge, recevoir, installer, partager, reglages,
+  regles, decouvrir, palmares, soiree, fiche, mesMots, ecartes, sauvegarde, nouveautes, juge, recevoir, installer, partager, reglages,
 };
 const EN_JEU = ["distribution", "discussion", "vote", "juge", "urne", "depouillement", "revelation", "fin"];
 /** Couleur du fond : bleu quand un secret circule ou que les citoyens l'emportent, rose pour l'imposteur. */
@@ -243,6 +245,30 @@ let messageJoueur = "";
 let retrait = null; // la table d'avant, pour pouvoir revenir en arrière
 const garderAvant = (texte) => { retrait = { texte, joueurs: [...etat.joueurs], partie: etat.partie, ecran: etat.ecran }; };
 
+/** Les points marqués depuis la dernière remise à zéro, même par quelqu'un qui s'est absenté. */
+const pointsDuSoir = (nom) => etat.soiree.joueurs.find((j) => moteur.memeNom(j.nom, nom))?.points ?? 0;
+const aDesPoints = () => [...etat.joueurs, ...etat.soiree.joueurs].some((j) => j.points);
+const partiesDuSoir = () => etat.soiree.citoyens + etat.soiree.imposteurs + etat.soiree.blanc;
+const jour = (date) => new Date(date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
+function nouvelleSoiree() {
+  etat.soiree = soireeVide();
+  etat.joueurs.forEach((j) => { j.points = 0; });
+}
+
+/** La même personne sous un autre prénom : ses points du soir la suivent. */
+function renommerCeSoir(ancien, nouveau) {
+  if (etat.soiree.joueurs.some((j) => moteur.memeNom(j.nom, ancien))) etat.soiree = moteur.renommer(etat.soiree, ancien, nouveau);
+  const assis = etat.joueurs.find((j) => moteur.memeNom(j.nom, nouveau));
+  if (assis) assis.points = pointsDuSoir(nouveau);
+}
+
+function oublierJoueur(j) {
+  etat.palmares.joueurs = etat.palmares.joueurs.filter((k) => k !== j);
+  if (!etat.joueurs.some((k) => moteur.memeNom(k.nom, j.nom)))
+    etat.soiree.joueurs = etat.soiree.joueurs.filter((k) => !moteur.memeNom(k.nom, j.nom));
+}
+
 const composition = () => {
   const n = Math.max(etat.joueurs.length, moteur.JOUEURS_MIN);
   const voulue = etat.auto ? moteur.compositionConseillee(n, etat.mode) : etat;
@@ -256,7 +282,7 @@ function ajouterJoueur(nom) {
   if (etat.joueurs.some((j) => j.nom.toLowerCase() === nom.toLowerCase()))
     messageJoueur = `Il y a déjà ${nom} dans la partie.`;
   else {
-    etat.joueurs.push({ nom, points: 0 });
+    etat.joueurs.push({ nom, points: pointsDuSoir(nom) });
     messageJoueur = "";
     changementDeTable();
   }
@@ -275,7 +301,9 @@ function ligneJoueur(joueur, i) {
     const pris = etat.joueurs.some((j, k) => k !== i && j.nom.toLowerCase() === nom.toLowerCase());
     if (!nom || pris) e.target.value = joueur.nom;
     else if (nom !== joueur.nom) {
+      const ancien = joueur.nom;
       joueur.nom = nom;
+      renommerCeSoir(ancien, nom);
       if (etat.partie) etat.partie.joueurs[i].nom = nom; // c'est la même personne : la partie continue
       enregistrer(etat);
     }
@@ -419,11 +447,12 @@ const tours = () => repliable("tours", "Tours avant le vote", String(etat.tours)
   choix("tours", "Tours de parole avant chaque vote", [[1, "1 tour"], [2, "2 tours"], [3, "3 tours"]], etat.tours, (v) => { etat.tours = v; }, "segments"),
   bascule("noter", "Noter les indices", "Quelqu'un écrit ce que chacun dit, pour le relire au moment du vote."));
 
-const modeDeVote = () => repliable("vote", "Vote", etat.vote === "secret" ? "Secret" : "À main levée",
+const modeDeVote = () => repliable("vote", "Vote", (etat.vote === "secret" ? "Secret" : "À main levée") + (etat.courte ? ", un seul" : ""),
   choix("vote", "Façon de voter", [
     ["main", "À main levée", "Vous pointez tous quelqu'un du doigt."],
     ["secret", "Secret", "Le téléphone passe, puis il compte les voix."],
-  ], etat.vote, (v) => { etat.vote = v; }, "cartes"));
+  ], etat.vote, (v) => { etat.vote = v; }, "cartes"),
+  bascule("courte", "Un seul vote", "La partie s'arrête au premier éliminé. S'il n'avait pas le bon mot, les citoyens gagnent."));
 
 /** Les joueurs des fois précédentes qui ne sont pas assis, les plus fidèles d'abord. */
 const dejaVenus = () => etat.palmares.joueurs
@@ -436,7 +465,7 @@ function connus() {
   const oublier = (j) => {
     const b = bouton("×", () => {
       if (b.classList.contains("danger")) {
-        etat.palmares.joueurs = etat.palmares.joueurs.filter((k) => k !== j);
+        oublierJoueur(j);
         return rafraichir();
       }
       b.className = "danger";
@@ -446,7 +475,7 @@ function connus() {
   };
   return repliable("connus", "Déjà venus", String(dejaVenus().length),
     h("ul", { class: "joueurs tables" }, dejaVenus().map((j) => h("li", {},
-      bouton(h("span", {}, h("strong", {}, j.nom), h("small", {}, carriere(j))), () => ajouterJoueur(j.nom), { "aria-label": `Asseoir ${j.nom}, ${carriere(j)}` }),
+      bouton(h("span", {}, h("strong", {}, j.nom), " ", h("small", {}, carriere(j))), () => ajouterJoueur(j.nom), { "aria-label": `Asseoir ${j.nom} ${carriere(j)}` }),
       oublier(j)))));
 }
 
@@ -465,7 +494,7 @@ function tables() {
     garderAvant(`« ${t.nom} » est à table.`);
     if (!etat.joueurs.length) retrait = null;
     messageJoueur = "";
-    etat.joueurs = t.joueurs.map((j) => ({ nom: j, points: 0 }));
+    etat.joueurs = t.joueurs.map((j) => ({ nom: j, points: pointsDuSoir(j) }));
     changementDeTable();
     deplies.delete("tables");
     rafraichir();
@@ -473,7 +502,7 @@ function tables() {
   };
   return repliable("tables", "Tables gardées", etat.tables.length ? String(etat.tables.length) : "Aucune",
     etat.tables.length > 0 && h("ul", { class: "joueurs tables" }, etat.tables.map((t, i) => h("li", {},
-      bouton(h("span", {}, h("strong", {}, t.nom), h("small", {}, t.joueurs.join(", "))), () => asseoir(t), { "aria-label": `Asseoir ${t.nom}` }),
+      bouton(h("span", {}, h("strong", {}, t.nom), " ", h("small", {}, t.joueurs.join(", "))), () => asseoir(t), { "aria-label": `Asseoir ${t.nom} ${t.joueurs.join(", ")}` }),
       bouton("×", () => { etat.tables.splice(i, 1); rafraichir(); }, { class: "rond", "aria-label": `Oublier la table ${t.nom}` })))),
     etat.joueurs.length >= moteur.JOUEURS_MIN && h("p", { class: "note" }, "Garde les joueurs assis en ce moment :"),
     etat.joueurs.length >= moteur.JOUEURS_MIN && h("form", { class: "ajout", onsubmit: garder }, nom, h("button", { class: "second" }, "Garder")));
@@ -485,10 +514,16 @@ function distribuer() {
   etat.vues = vues;
   etat.palmares = moteur.connaitre(etat.palmares, etat.joueurs.map((j) => j.nom));
   etat.partie = moteur.creerPartie(etat.joueurs.map((j) => j.nom), paire,
-    { mode: etat.mode, ...composition(), indice: etat.indice[etat.mode], pouvoirs: { juge: etat.juge, vengeur: etat.vengeur } });
+    { mode: etat.mode, ...composition(), indice: etat.indice[etat.mode], pouvoirs: { juge: etat.juge, vengeur: etat.vengeur },
+      courte: etat.courte, ouvreur: etat.ouvreur });
+  etat.ouvreur = etat.partie.joueurs[etat.partie.premier].nom;
   etat.nouveautes = NOUVEAUTES.version; // on joue : l'annonce a fait son temps
   aller("distribution", { joueur: 0 });
 }
+
+/** Au-delà de huit heures sans jouer, c'est sans doute une autre soirée : on le propose, sans rien effacer. */
+const PAUSE = 8 * 3_600_000;
+const remettreAZero = () => { nouvelleSoiree(); rafraichir(); };
 
 function preparation() {
   const n = etat.joueurs.length;
@@ -518,10 +553,9 @@ function preparation() {
           retrait = null;
           rafraichir();
         }, { id: "annuler" })),
-      etat.joueurs.some((j) => j.points) && discret("Remettre les points à zéro", () => {
-        etat.joueurs.forEach((j) => { j.points = 0; });
-        rafraichir();
-      }),
+      aDesPoints() && (Date.now() - etat.soiree.derniere > PAUSE && etat.soiree.derniere > 0
+        ? h("div", { class: "retrait" }, h("span", {}, `Les points datent du ${jour(etat.soiree.derniere)}.`), discret("Repartir de zéro", remettreAZero))
+        : discret("Remettre les points à zéro", remettreAZero)),
       (n >= moteur.JOUEURS_MIN || etat.tables.length > 0 || dejaVenus().length > 0) && h("div", { class: "groupe" },
         dejaVenus().length > 0 && n < moteur.JOUEURS_MAX && connus(),
         (n >= moteur.JOUEURS_MIN || etat.tables.length > 0) && tables())),
@@ -833,7 +867,7 @@ function vote() {
   return [
     barre(discret("Retour", () => aller("discussion")), h("span", {}, `Manche ${p.manche}`)),
     titre("Qui est éliminé ?"),
-    h("p", {}, "Comptez jusqu'à trois et pointez tous quelqu'un du doigt."),
+    h("p", {}, "Comptez jusqu'à trois et pointez tous quelqu'un du doigt.", p.courte && " Vous n'avez qu'un vote : si c'est un citoyen, vous avez perdu."),
     candidats(moteur.vivants(p), "Joueur éliminé", (j) => {
       elu = j.i;
       valider.disabled = false;
@@ -915,6 +949,8 @@ function compterLesPoints() {
   if (!etat.partie.gagnants) return;
   moteur.pointsDeLaPartie(etat.partie).forEach((pts, i) => { etat.joueurs[i].points += pts; });
   etat.palmares = moteur.inscrire(etat.palmares, etat.partie);
+  const maintenant = Date.now();
+  etat.soiree = { ...moteur.inscrire(etat.soiree, etat.partie), depuis: etat.soiree.depuis || maintenant, derniere: maintenant };
 }
 
 function versLaFin() {
@@ -1038,7 +1074,8 @@ function fin() {
       principal("Rejouer", distribuer, { disabled: pairesChoisies().length === 0 }),
       h("div", { class: "deux" },
         discret("Table et réglages", () => aller("preparation")),
-        discret("Palmarès", () => aller("palmares", { de: "fin" })))),
+        partiesDuSoir() > 1 ? discret("La soirée", () => aller("soiree", { de: "fin" }))
+          : discret("Palmarès", () => aller("palmares", { de: "fin" })))),
   ];
 }
 
@@ -1088,15 +1125,53 @@ function effacement(nom, valeur, action, props = {}) {
   return l;
 }
 
+/** Les titres d'honneur : le premier pour ce compte, ou tous les ex aequo ; personne tant que le compte est à zéro. */
+function honneurs(joueurs) {
+  const pour = (nom, cle, aide) => {
+    const max = Math.max(0, ...joueurs.map((j) => j[cle]));
+    return max > 0 && { nom, qui: enumerer(joueurs.filter((j) => j[cle] === max).slice(0, 3).map((j) => j.nom)), aide: aide(max) };
+  };
+  return [
+    pour("Le plus grand mytho", "reussites", (n) => `${pluriel(n, "partie gagnée", "parties gagnées")} en mentant`),
+    pour("Le plus démasqué", "demasque", (n) => `${pluriel(n, "élimination")} sans avoir le bon mot`),
+  ].filter(Boolean);
+}
+const titres = (joueurs) => h("dl", { class: "titres" }, honneurs(joueurs).map(({ nom, qui, aide }) =>
+  h("div", {}, h("dt", {}, nom), h("dd", {}, qui, h("small", {}, aide)))));
+
+/** Le podium depuis la dernière remise à zéro, à envoyer à ceux qui ont joué. */
+function soiree() {
+  const s = etat.soiree, total = partiesDuSoir();
+  const classes = s.joueurs.filter((j) => j.parties || j.points).toSorted((a, b) => b.points - a.points || a.nom.localeCompare(b.nom, "fr"));
+  const rang = (j) => 1 + classes.filter((k) => k.points > j.points).length;
+  const points = (j) => pluriel(j.points, "point");
+  const quand = s.depuis ? `du ${jour(s.depuis)}` : "";
+  const texte = [`Notre soirée Mytho ${quand}, ${pluriel(total, "partie")}`,
+    ...classes.map((j) => `${rang(j)}. ${j.nom}, ${points(j)}`),
+    ...honneurs(s.joueurs).map(({ nom, qui, aide }) => `${nom} : ${qui} (${aide})`),
+    `Pour jouer : https://${ADRESSE}/`].join("\n");
+  return [
+    barre(discret("Retour", retour)),
+    titre("La soirée"),
+    h("p", {}, total ? `${pluriel(total, "partie")} depuis le ${jour(s.depuis)}.` : "Elle se racontera après la première partie."),
+    total > 0 && h("ol", { class: "podium" }, classes.slice(0, 3).map((j) => h("li", { class: `rang-${rang(j)}` },
+      rangee(["citoyen"]), h("strong", {}, j.nom), h("small", {}, points(j)), h("span", { class: "marche" }, String(rang(j)))))),
+    total > 0 && classes.length > 3 && h("ol", { class: "suivants" }, classes.slice(3).map((j) => h("li", {},
+      h("span", {}, String(rang(j))), h("strong", {}, j.nom), h("small", {}, points(j))))),
+    total > 0 && titres(s.joueurs),
+    total > 0 && envoyer("Envoyer le bilan", texte, "Copier le bilan", "Bilan copié, colle-le dans un message", "principal"),
+    total > 0 && h("div", { class: "groupe" },
+      ecran.de !== "palmares" && ligne("Palmarès", "Toutes les soirées", () => aller("palmares", { de: "soiree", puis: ecran.de })),
+      effacement("Nouvelle soirée", "Points à zéro, le palmarès reste", () => {
+      nouvelleSoiree();
+      rafraichir();
+    }, { id: "nouvelle-soiree" })),
+  ];
+}
+
 function palmares() {
   const { citoyens, imposteurs, blanc, joueurs } = etat.palmares;
   const total = citoyens + imposteurs + blanc;
-  /** Le premier pour ce compte, ou tous les ex aequo ; personne tant que le compte est à zéro. */
-  const titreDe = (nom, cle, aide) => {
-    const max = Math.max(0, ...joueurs.map((j) => j[cle]));
-    return max > 0 && h("div", {}, h("dt", {}, nom),
-      h("dd", {}, enumerer(joueurs.filter((j) => j[cle] === max).slice(0, 3).map((j) => j.nom)), h("small", {}, aide(max))));
-  };
   const fois = (n) => (n > 1 ? `${n} fois` : "une fois");
   return [
     barre(discret("Retour", retour)),
@@ -1105,9 +1180,9 @@ function palmares() {
     total > 0 && h("dl", { class: "chiffres" },
       [[total, total > 1 ? "parties" : "partie"], [citoyens, "aux citoyens"], [imposteurs + blanc, "aux menteurs"]]
         .map(([n, quoi]) => h("div", {}, h("dt", {}, quoi), h("dd", {}, nombre.format(n))))),
-    total > 0 && h("dl", { class: "titres" },
-      titreDe("Le plus grand mytho", "reussites", (n) => `${pluriel(n, "partie gagnée", "parties gagnées")} en mentant`),
-      titreDe("Le plus démasqué", "demasque", (n) => `${pluriel(n, "élimination")} sans avoir le bon mot`)),
+    partiesDuSoir() > 0 && ecran.de !== "soiree" && h("div", { class: "groupe" },
+      ligne("La soirée", pluriel(partiesDuSoir(), "partie"), () => aller("soiree", { de: "palmares", puis: ecran.de }))),
+    total > 0 && titres(joueurs),
     total > 0 && h("div", { class: "bilan" }, h("table", {},
       h("caption", {}, "Palmarès des joueurs"),
       h("thead", {}, h("tr", {}, ["Joueur", "Parties", "Points"].map((t) => h("th", { scope: "col" }, t)))),
@@ -1155,6 +1230,7 @@ function fiche({ prenom }) {
       t.joueurs = t.joueurs.map(changer).filter((n, i, tous) => tous.findIndex((m) => moteur.memeNom(m, n)) === i);
     });
     etat.palmares = moteur.renommer(etat.palmares, j.nom, nouveau);
+    renommerCeSoir(j.nom, nouveau);
     aller("fiche", { prenom: nouveau, de: ecran.de, puis: ecran.puis });
   };
   champ.addEventListener("input", () => {
@@ -1180,7 +1256,7 @@ function fiche({ prenom }) {
       h("form", { class: "ajout", onsubmit: corriger }, champ, valider),
       alerte),
     h("div", { class: "groupe" }, effacement("Oublier ce joueur", "Et ses scores", () => {
-      etat.palmares.joueurs = etat.palmares.joueurs.filter((k) => k !== j);
+      oublierJoueur(j);
       retour();
     }, { id: "oublier" })),
   ];
@@ -1258,8 +1334,7 @@ const bilanAjout = (n) => (n ? `${pluriel(n, "paire ajoutée", "paires ajoutées
 function envoyerMots() {
   const lien = `https://${ADRESSE}/${coder(etat.mesMots)}`;
   const texte = `Mes mots pour Mytho (${pluriel(etat.mesMots.length, "paire")}) : ${lien}`;
-  if (navigator.share) return bouton("Envoyer mes mots", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" });
-  return copier("Copier le lien de mes mots", texte, "Lien copié, colle-le dans un message");
+  return envoyer("Envoyer mes mots", texte, "Copier le lien de mes mots", "Lien copié, colle-le dans un message");
 }
 
 function mesMots() {
@@ -1314,14 +1389,15 @@ function mesMots() {
   ];
 }
 
-/** Ouvert par un lien : on dit combien, pas lesquels, pour ne pas gâcher la partie. */
-function recevoir({ paires }) {
+/** Ouvert par un lien ou un message : on dit combien, pas lesquels, pour ne pas gâcher la partie. */
+function recevoir({ paires, message }) {
   return [
     barre(discret("Retour", retour)),
     titre("Des mots pour toi"),
     h("p", {}, paires.length
-      ? `Ce lien contient ${pluriel(paires.length, "paire")} de mots. On ne te les montre pas, pour garder la surprise.`
-      : "Ce lien est abîmé ou incomplet. Demande à ton ami de le renvoyer."),
+      ? `Ce ${message ? "message" : "lien"} contient ${pluriel(paires.length, "paire")} de mots. On ne te les montre pas, pour garder la surprise.`
+      : message ? "Mytho n'a trouvé aucun mot dans ce message. Il en faut deux par ligne, avec une barre entre eux : « Chat | Chien »."
+        : "Ce lien est abîmé ou incomplet. Demande à ton ami de le renvoyer."),
     paires.length > 0 && principal("Ajouter à mes mots", () => {
       const n = ajouterMots(paires);
       enregistrer(etat);
@@ -1340,6 +1416,18 @@ function lireAdresse() {
   return true;
 }
 
+/** L'écran qui convient au message partagé vers l'application Android, ou null s'il n'y en a pas. */
+function lireMessage() {
+  const texte = window.MythoAndroid?.recu?.();
+  if (!texte) return null;
+  return lireSauvegarde(texte) ? { nom: "sauvegarde", de: "reglages", recue: texte } : { nom: "recevoir", paires: lirePaires(texte), message: true };
+}
+/** L'application est déjà ouverte : elle prévient qu'un message attend. La partie en cours reste à reprendre. */
+window.mythoRecu = () => {
+  const suite = lireMessage();
+  if (suite) aller(suite.nom, suite);
+};
+
 /* ---------- Installer et partager ---------- */
 
 /** Quel téléphone, et le jeu est-il ouvert dans le navigateur intégré d'une autre application ? */
@@ -1349,6 +1437,17 @@ function appareil() {
   const android = /Android/.test(ua);
   return { iphone, android, integre: (android && /; wv\)/.test(ua)) || (iphone && !/Safari\//.test(ua)) };
 }
+
+/** Confie un texte à une autre application : par l'enveloppe Android, ou par le navigateur s'il sait le faire. */
+function partageur() {
+  if (window.MythoAndroid?.partager) return (texte) => window.MythoAndroid.partager(texte);
+  return navigator.share && ((texte) => navigator.share({ text: texte }).catch(() => { /* annulé */ }));
+}
+
+/** Le bouton qui envoie, ou à défaut celui qui copie. */
+const envoyer = (libelle, texte, libelleCopie, fait, classe = "second") => (partageur()
+  ? bouton(libelle, () => partageur()(texte), { class: classe })
+  : copier(libelleCopie, texte, fait));
 
 function copier(libelle, texte, fait) {
   const b = bouton(libelle, async () => {
@@ -1413,8 +1512,7 @@ function partager() {
     h("p", {}, "Un appareil photo suffit pour ouvrir le jeu. Rien à installer pour essayer."),
     codeQR(),
     h("p", { class: "note centre" }, ADRESSE),
-    navigator.share && principal("Envoyer le lien", () =>
-      navigator.share({ title: "Mytho, le jeu de l'imposteur", url: `https://${ADRESSE}/` }).catch(() => { /* annulé */ })),
+    partageur() && principal("Envoyer le lien", () => partageur()(`Mytho, le jeu de l'imposteur : https://${ADRESSE}/`)),
     copierAdresse(),
   ];
 }
@@ -1459,20 +1557,17 @@ function ecartes() {
     h("ul", { class: "joueurs" }, noms.map((n, i) => h("li", {},
       h("span", {}, n),
       discret("Reprendre", () => { etat.ecartees.splice(i, 1); rafraichir(); }, { "aria-label": `Reprendre ${n}` })))),
-    noms.length > 0 && (navigator.share
-      ? bouton("Envoyer la liste", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" })
-      : copier("Copier la liste", texte, "Liste copiée")),
+    noms.length > 0 && envoyer("Envoyer la liste", texte, "Copier la liste", "Liste copiée"),
   ];
 }
 
 /* ---------- Sauvegarde ---------- */
 
-function sauvegarde() {
+function sauvegarde({ recue }) {
   const texte = `Ma sauvegarde Mytho du ${new Date().toLocaleDateString("fr-FR")}, à coller dans Réglages > Sauvegarde :\n${coderSauvegarde(etat)}`;
-  const champ = h("textarea", { id: "sauvegarde", rows: "3", "aria-label": "Message de sauvegarde", autocomplete: "off" });
+  const champ = h("textarea", { id: "sauvegarde", rows: "3", value: recue ?? "", "aria-label": "Message de sauvegarde", autocomplete: "off" });
   const suite = h("div", { class: "coller", role: "status" });
-  const lire = (e) => {
-    e.preventDefault();
+  const lire = () => {
     if (!champ.value.trim()) return champ.focus();
     const brut = lireSauvegarde(champ.value);
     if (!brut) return suite.replaceChildren(h("p", {}, "Pas de sauvegarde entière dans ce message. Copie-le en entier, jusqu'au dernier caractère."));
@@ -1487,21 +1582,17 @@ function sauvegarde() {
         aller("accueil");
       }, { class: "danger" }));
   };
-  return [
-    barre(discret("Retour", retour)),
-    titre("Sauvegarde"),
-    h("section", {},
-      h("h2", {}, "Emporter"),
-      h("p", {}, "Joueurs, scores, mots ajoutés et réglages tiennent dans un message. Envoie-le-toi, ou garde-le dans tes notes."),
-      navigator.share
-        ? bouton("Envoyer ma sauvegarde", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" })
-        : copier("Copier ma sauvegarde", texte, "Copiée, colle-la dans un message")),
-    h("section", {},
-      h("h2", {}, "Retrouver"),
-      h("p", {}, "Colle ici le message, sur ce téléphone ou sur un autre."),
-      h("form", { class: "coller", onsubmit: lire }, champ, h("button", { class: "second" }, "Lire la sauvegarde")),
-      suite),
-  ];
+  if (recue) lire();
+  const emporter = h("section", {},
+    h("h2", {}, "Emporter"),
+    h("p", {}, "Joueurs, scores, mots ajoutés et réglages tiennent dans un message. Envoie-le-toi, ou garde-le dans tes notes."),
+    envoyer("Envoyer ma sauvegarde", texte, "Copier ma sauvegarde", "Copiée, colle-la dans un message"));
+  const retrouver = h("section", {},
+    h("h2", {}, "Retrouver"),
+    h("p", {}, recue ? "Voici celle qu'on vient de t'envoyer." : "Colle ici le message, sur ce téléphone ou sur un autre."),
+    h("form", { class: "coller", onsubmit: (e) => { e.preventDefault(); lire(); } }, champ, h("button", { class: "second" }, "Lire la sauvegarde")),
+    suite);
+  return [barre(discret("Retour", retour)), titre("Sauvegarde"), ...(recue ? [retrouver, emporter] : [emporter, retrouver])];
 }
 
 /* Mise à jour. Installé depuis le navigateur, le jeu se met à jour seul et le bouton ne fait qu'avancer l'heure.
@@ -1562,7 +1653,6 @@ function miseAJour(bref) {
 }
 
 function reglages() {
-  const points = etat.joueurs.some((j) => j.points);
   const effacer = effacement("Tout effacer", "Joueurs, points, palmarès, mots ajoutés et réglages", () => {
     toutEffacer(etat);
     retrait = null;
@@ -1596,10 +1686,7 @@ function reglages() {
     h("section", {},
       h("h2", {}, "Repartir de zéro"),
       h("div", { class: "groupe" },
-        points && ligne("Remettre les points à zéro", "", () => {
-          etat.joueurs.forEach((j) => { j.points = 0; });
-          rafraichir();
-        }),
+        aDesPoints() && ligne("Remettre les points à zéro", "", remettreAZero),
         effacer)),
   ];
 }
@@ -1624,7 +1711,8 @@ function regles() {
     partieDe("Une manche",
       "Chacun son tour donne un indice : un mot, ou une courte phrase. Interdit de dire son mot, de le traduire ou de répéter un indice. Quelqu'un peut noter les indices dans le téléphone : on les relit en votant.",
       "Après un tour, ou deux ou trois selon les réglages, on discute, puis on vote en pointant du doigt. Le plus désigné sort et son rôle est révélé. En cas d'égalité, personne ne sort et on refait un tour.",
-      "Dans les réglages, le vote peut être secret : le téléphone passe de main en main, puis il compte les voix."),
+      "Dans les réglages, le vote peut être secret : le téléphone passe de main en main, puis il compte les voix.",
+      "On peut aussi jouer en un seul vote : si l'éliminé n'avait pas le bon mot, les citoyens gagnent, sinon ils perdent."),
     partieDe("Rôles spéciaux",
       "Facultatifs, à activer dans les réglages. Celui qui en reçoit un le lit en secret sous son mot, et garde son camp.",
       "Le Juge se montre à la première égalité et choisit qui sort. Le Vengeur, quand il est éliminé, emporte quelqu'un avec lui : le résultat n'est connu qu'après."),
@@ -1645,7 +1733,8 @@ function regles() {
 // La police sert à mesurer les mots : on l'attend, sans jamais bloquer le jeu si elle manque
 await document.fonts.load("800 100px Bricolage").catch(() => {});
 if (nouveauVenu()) etat.nouveautes = NOUVEAUTES.version; // pour lui, tout est neuf
-lireAdresse();
+const message = lireMessage();
+if (message) ecran = message; else lireAdresse();
 poserFond();
 dessiner({ nouveau: true });
 if (ecran.nom !== "accueil") history.pushState({ jeu: true }, "");

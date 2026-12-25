@@ -30,10 +30,11 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 ## Ce qu'il y a dedans
 
 - 571 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
-- « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien.
+- « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien. L'application Android les reçoit aussi d'un message partagé vers elle.
 - Vote à main levée, ou secret : le téléphone passe et compte les voix.
+- Partie courte au choix : un seul vote décide de tout.
 - Deux rôles spéciaux facultatifs : le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant.
-- Le récit de la partie à la fin : qui a dit quoi, et qui est sorti.
+- Le récit de la partie à la fin : qui a dit quoi, et qui est sorti. Et le podium de la soirée, à envoyer aux joueurs.
 - Une partie d'essai pour apprendre en une minute.
 - Un, deux ou trois tours de parole avant le vote, et les indices de chacun notés pour les relire en votant.
 - Joueurs déjà venus, avec leurs parties et leurs points, tables gardées, et un palmarès qui dure d'une soirée à l'autre. Une sauvegarde les emporte sur un autre téléphone.
@@ -62,7 +63,7 @@ Du JavaScript sans bibliothèque ni étape de construction : le dossier `app/` e
 | `app/app.js`, `app/style.css`, `app/dessins.js` | Les écrans |
 | `app/sw.js` | Le mode hors connexion |
 | `android/` | L'application Android : une fenêtre sur `app/`, et la mise à jour |
-| `tests/`, `essais/` | Essais des règles, puis vraies parties dans un navigateur |
+| `tests/`, `essais/` | Essais des règles, puis vraies parties dans un navigateur, et contrôle de lisibilité de tous les écrans |
 
 Il faut Node.js 24.
 

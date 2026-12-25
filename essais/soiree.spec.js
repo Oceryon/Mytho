@@ -66,12 +66,12 @@ test("une table gardée se rassoit d'un appui, et l'on peut annuler", async ({ p
   await page.locator("#titre-tables").click();
   await page.getByLabel("Nom de la table à garder").fill("Famille");
   await bouton(page, "Garder").click();
-  await expect(bouton(page, "Asseoir Famille")).toContainText("Alice, Bruno, Chloé, David");
+  await expect(page.getByRole("button", { name: /^Asseoir Famille/ })).toContainText("Alice, Bruno, Chloé, David");
   await page.reload();
   await bouton(page, "Nouvelle partie").click();
   for (const nom of ["Alice", "Bruno"]) await bouton(page, `Retirer ${nom}`).click();
   await page.locator("#titre-tables").click();
-  await bouton(page, "Asseoir Famille").click();
+  await page.getByRole("button", { name: /^Asseoir Famille/ }).click();
   await expect(page.getByText("« Famille » est à table.")).toBeVisible();
   await expect(page.locator("ol.joueurs li")).toHaveCount(4);
   await bouton(page, "Annuler").click();

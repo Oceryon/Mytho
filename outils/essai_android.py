@@ -214,6 +214,29 @@ photo("7-application")
 adb("shell", "input", "tap", str(x), str(y))
 trouver("Mytho est à jour")
 
+# Un message partagé vers Mytho y dépose ses mots, puis Mytho en confie un à une autre application
+adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "text/plain",
+    "--es", "android.intent.extra.TEXT", "'Chat|Chien'", "-p", PAQUET)
+trouver("Des mots pour toi")
+photo("8-recu")
+toucher("Ajouter à mes mots")
+trouver("1 paire ajoutée")
+adb("shell", "input", "keyevent", "4")
+trouver("Nouvelle partie")
+toucher("Partager")
+toucher("Envoyer le lien")
+for _ in range(20):
+    devant = adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
+    if re.search(r"(?i)topResumedActivity=.*(chooser|resolver)", devant):
+        break
+    time.sleep(1)
+else:
+    photo("echec")
+    sys.exit("Le bouton « Envoyer le lien » n'ouvre pas le choix d'une application")
+photo("8-envoi")
+verifier_sante()
+print("Message reçu, lien confié à une autre application.")
+
 # À l'ouverture : la version ancienne découvre toute seule qu'elle est dépassée
 adb("uninstall", PAQUET)
 adb("install", sys.argv[2])
@@ -221,10 +244,10 @@ assert version() == "0.9.0", version()
 adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")  # la question posée une fois par Android
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver(" disponible")
-photo("8-disponible")
+photo("9-disponible")
 toucher("Installer")
 trouver("update this app")
-photo("9-confirmation")
+photo("10-confirmation")
 m = re.search(r'text="Update"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ecran())
 if not m:
     sys.exit("Android ne propose pas le bouton de mise à jour")

@@ -68,7 +68,7 @@ export function choisirPaire(candidates, vues, tirer = hasard) {
  * Distribue les rôles.
  * @param noms      noms des joueurs, dans l'ordre où ils sont assis
  * @param paire     { mots: [a, b], categorie }
- * @param reglages  { mode, imposteurs, blancs, indice }
+ * @param reglages  { mode, imposteurs, blancs, indice, pouvoirs: { juge, vengeur } }
  */
 export function creerPartie(noms, paire, reglages, tirer = hasard) {
   const n = noms.length;
@@ -82,6 +82,14 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
   // Le sort décide aussi lequel des deux mots est celui des citoyens.
   const [motCitoyen, motImposteur] = tirer(2) ? paire.mots : [paire.mots[1], paire.mots[0]];
   const joueurs = noms.map((nom, i) => ({ nom, role: roles[i], elimine: false }));
+  const { juge, vengeur } = reglages.pouvoirs ?? {};
+  if (juge || vengeur) {
+    const ordre = melanger(joueurs.map((_, i) => i), tirer);
+    // Celui qui n'a pas de mot joue déjà sa dernière chance en sortant : il n'est jamais Vengeur.
+    const v = vengeur ? ordre.find((i) => joueurs[i].role !== "blanc") : undefined;
+    if (vengeur) joueurs[v].pouvoir = "vengeur";
+    if (juge) joueurs[ordre.find((i) => i !== v)].pouvoir = "juge";
+  }
 
   // Sans indice, celui qui n'a pas de mot ne peut pas ouvrir la discussion : il se trahirait.
   const premiers = joueurs
@@ -98,6 +106,7 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
     manche: 1,
     tour: 1, // tour de parole dans la manche
     indices: [], // ce que chacun a dit : { manche, tour, i, texte }
+    sorties: [], // qui est sorti : { manche, i, par }, `par` étant le Vengeur qui l'emporte
     premier: premiers[tirer(premiers.length)],
     dernierElimine: null,
     aDevine: false,
@@ -158,7 +167,16 @@ export const doitDeviner = (partie) =>
   partie.gagnants === null && partie.dernierElimine !== null &&
   partie.joueurs[partie.dernierElimine].role === "blanc" && !partie.aDevine;
 
-/** Élimine un joueur. Si c'est M. Blanc, le verdict attend sa réponse. */
+/** Le Vengeur emporte quelqu'un en sortant, sauf s'il ne reste plus d'adversaire. Le verdict attend son choix. */
+export const doitVenger = (partie) =>
+  partie.gagnants === null && partie.dernierElimine !== null &&
+  partie.joueurs[partie.dernierElimine].pouvoir === "vengeur" &&
+  vivants(partie).some((j) => j.role !== "citoyen");
+
+/** Le Juge encore en jeu, celui qui tranche les égalités. */
+export const juge = (partie) => vivants(partie).find((j) => j.pouvoir === "juge");
+
+/** Élimine un joueur. Si c'est M. Blanc ou le Vengeur, le verdict attend sa réponse. */
 export function eliminer(partie, i) {
   if (partie.gagnants || partie.joueurs[i].elimine) throw new Error("Élimination impossible");
   const suite = {
@@ -166,8 +184,9 @@ export function eliminer(partie, i) {
     joueurs: partie.joueurs.map((j, k) => (k === i ? { ...j, elimine: true } : j)),
     dernierElimine: i,
     aDevine: false,
+    sorties: [...(partie.sorties ?? []), { manche: partie.manche, i, par: doitVenger(partie) ? partie.dernierElimine : null }],
   };
-  if (suite.joueurs[i].role !== "blanc") suite.gagnants = verdict(suite);
+  if (suite.joueurs[i].role !== "blanc" && !doitVenger(suite)) suite.gagnants = verdict(suite);
   return suite;
 }
 
@@ -216,6 +235,14 @@ export const connaitre = (palmares, noms) => ({
   ...palmares,
   joueurs: [...palmares.joueurs, ...noms.filter((n) => !palmares.joueurs.some((j) => memeNom(j.nom, n))).map(ligneVide)],
 });
+
+/** Corrige un prénom. S'il a déjà une fiche, les deux n'en font plus qu'une. */
+export function renommer(palmares, ancien, nouveau) {
+  const fiche = palmares.joueurs.find((j) => memeNom(j.nom, ancien));
+  const autre = palmares.joueurs.find((j) => j !== fiche && memeNom(j.nom, nouveau));
+  const somme = Object.fromEntries(Object.entries(fiche).map(([c, v]) => [c, c === "nom" ? nouveau : v + (autre?.[c] ?? 0)]));
+  return { ...palmares, joueurs: palmares.joueurs.filter((j) => j !== autre).map((j) => (j === fiche ? somme : j)) };
+}
 
 /** Ajoute une partie finie au palmarès. Un joueur se reconnaît à son prénom, majuscules ignorées. */
 export function inscrire(palmares, partie) {

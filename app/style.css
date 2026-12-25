@@ -56,6 +56,7 @@ main.entree > * { animation: entree .3s cubic-bezier(.2, .8, .3, 1) backwards; }
 @keyframes entree { from { opacity: 0; transform: translateY(12px); } }
 
 h1 { font-size: 2.5rem; font-weight: 800; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
+.titre { font-size: min(2.5rem, calc(100cqw / var(--largeur))); }
 h1:focus, h1:focus-visible { outline: none; }
 h2 { font-size: 1.3125rem; font-weight: 750; line-height: 1.2; letter-spacing: -.015em; }
 p { text-wrap: pretty; }
@@ -145,7 +146,8 @@ textarea { resize: vertical; padding-block: .75rem; line-height: 1.35; }
 .joueurs:empty { display: none; }
 .joueurs li { display: flex; align-items: center; min-height: 3.125rem; padding: 0 .25rem 0 1rem; }
 .joueurs li + li { border-top: 1px solid var(--filet); }
-.joueurs li > :first-child { flex: 1; min-width: 0; }
+.joueurs li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.joueurs li > .discret { flex: none; }
 ol.joueurs li::before { counter-increment: place; content: counter(place); width: 1.5rem; font-weight: 650; color: var(--doux); font-variant-numeric: tabular-nums; }
 .joueurs input:not([type=radio], [type=checkbox]) { box-shadow: none; background: none; padding-inline: .25rem; font-weight: 650; min-height: 3rem; border-radius: .5rem; }
 .joueurs .points { font-size: .875rem; padding-inline: .5rem; white-space: nowrap; color: var(--doux); }
@@ -170,6 +172,8 @@ ol.joueurs li::before { counter-increment: place; content: counter(place); width
 .maj { display: grid; gap: .5rem; }
 .mur .maj { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 0 .5rem .25rem; text-align: left; font-weight: 600; line-height: 1.25; }
 .mur .maj button { flex: none; }
+.mur .maj:has(p + button) { flex-wrap: wrap; }
+.mur .maj p { flex: 1 1 8rem; }
 .chiffres { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 .chiffres div { display: flex; flex-direction: column-reverse; }
 .chiffres dd { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -200,7 +204,7 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 .cartes span { padding: 1rem; gap: .35rem; align-content: start; }
 .cartes strong { font-size: 1.1875rem; font-weight: 750; line-height: 1.15; }
 .cartes small { line-height: 1.35; }
-.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .375rem; }
+.segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.9rem, 1fr)); gap: .375rem; }
 .segments span { min-height: 3rem; padding-inline: .25rem; text-align: center; border-radius: .875rem; }
 .segments strong { font-size: .9375rem; font-weight: 650; }
 .etiquettes { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -337,6 +341,23 @@ tbody small.dits:not(.citoyen) { color: var(--doux); font-weight: 450; }
 /* Clavier ouvert, il ne reste qu'une moitié d'écran : les boutons du bas ne couvrent pas la saisie. */
 main:has(#indice-dit:focus) .pied { position: static; }
 
+/* Temps de parole */
+.sablier { padding-block: .5rem; }
+.sablier output { font-size: 2rem; }
+.sablier.ecoule { background: var(--rose); color: #fff; }
+
+/* Rôles spéciaux et récit */
+.carte .pouvoir { font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.recit { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.recit h3 { font-size: 1rem; font-weight: 750; margin: 0 0 .25rem; }
+.recit ul { list-style: none; padding: 0; margin: 0 0 .35rem; }
+.recit ul li { overflow-wrap: anywhere; }
+.recit ul span { color: var(--doux); }
+.recit p { margin: 0; overflow-wrap: anywhere; }
+.bilan details { border-top: 1px solid var(--filet); }
+.bilan summary, .bilan .dedans { padding-inline: 0; }
+.lien { padding: 0; min-height: 0; border-radius: .25rem; text-align: left; font-weight: 700; text-decoration: underline; text-decoration-color: var(--filet); text-decoration-thickness: 2px; text-underline-offset: .2em; }
+
 /* Révélation et fin */
 .role .mot { font-size: min(5rem, calc(100cqw / var(--largeur))); }
 .revelation .rangee { position: relative; flex: 1; min-height: 9rem; max-height: 27rem; margin-block: auto; }
@@ -345,9 +366,9 @@ main:has(#indice-dit:focus) .pied { position: static; }
 .tentative { display: grid; gap: .75rem; }
 .revelation .tentative + .rangee { margin-bottom: var(--sous); }
 .fin .rangee { height: 8.5rem; margin-bottom: -.25rem; }
-.fin .annonce { font-size: 2.75rem; }
+.fin .annonce { font-size: min(2.75rem, calc(100cqw / var(--largeur))); }
 .bilan { --encre: var(--marine); --doux: #4c5986; --filet: #d5ddf4; color: var(--encre); background: #fff; border-radius: 1.5rem; padding: 1.125rem min(1.25rem, 4cqw) .5rem; display: grid; gap: 1rem; margin-bottom: .5rem; }
-.mots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1rem; }
+.mots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 1rem; }
 .mots dt { font-size: .875rem; color: var(--doux); }
 .mots dd { font-size: 1.375rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; margin: .15rem 0 0; hyphens: auto; overflow-wrap: anywhere; }
 .mots div + div dd { color: var(--rose); }

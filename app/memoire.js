@@ -14,6 +14,9 @@ const parDefaut = () => ({
   blancs: 0,
   indice: { proches: false, secret: true },
   minuteur: 0, // en minutes, 0 pour aucun
+  parole: 0, // temps de parole de chaque joueur, en secondes, 0 pour aucun
+  juge: false, // rôles spéciaux
+  vengeur: false,
   vote: "main", // "main" (levée) ou "secret" (le téléphone passe)
   tours: 1, // tours de parole avant chaque vote
   noter: true, // proposer d'écrire les indices de chacun
@@ -30,6 +33,7 @@ const parDefaut = () => ({
   majAuto: true, // application Android : chercher une nouvelle version à l'ouverture
   majVue: { le: 0, version: null }, // dernière recherche réussie, et la version qui attend
   guide: false, // la partie d'essai a été faite
+  nouveautes: null, // dernière version dont on a vu les nouveautés
   partie: null,
   ecran: null, // où reprendre la partie : { nom, joueur }
 });
@@ -63,7 +67,9 @@ export function relire(brut) {
         // Avant la 1.4.0, les points n'étaient gardés que pour la table : on repart de ceux-là
         points: entier(j.points) ? j.points : e.joueurs.find((k) => memeNom(k.nom, j.nom))?.points ?? 0 }));
   }
-  for (const c of ["auto", "son", "vibrations", "guide", "majAuto", "noter"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  for (const c of ["auto", "son", "vibrations", "guide", "majAuto", "noter", "juge", "vengeur"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  if ([15, 30, 45, 60].includes(lu.parole)) e.parole = lu.parole;
+  if (texte(lu.nouveautes)) e.nouveautes = lu.nouveautes;
   if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
   for (const c of ["imposteurs", "blancs", "minuteur"]) if (entier(lu[c])) e[c] = lu[c];
   for (const m of ["proches", "secret"])

@@ -152,7 +152,8 @@ test("une paire ratée s'écarte pendant la partie ou à la fin, et se reprend d
   expect(await ecartees()).toHaveLength(1);
   await page.goto("/");
   await bouton(page, "Réglages").click();
-  await page.getByRole("button", { name: /^Reprendre les mots écartés/ }).click();
+  await page.getByRole("button", { name: /^Mots écartés/ }).click();
+  await page.getByRole("button", { name: /^Reprendre / }).click();
   expect(await ecartees()).toEqual([]);
 });
 

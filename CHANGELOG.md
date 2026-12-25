@@ -1,5 +1,16 @@
 # Versions
 
+## 1.5.0
+
+- Deux rôles spéciaux facultatifs, donnés en secret en plus du mot : le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant.
+- Un temps de parole par joueur, de 15 à 60 secondes, qui repart tout seul au suivant.
+- À la fin, « Revoir la partie » raconte chaque manche : les indices notés, et qui est sorti.
+- Une fiche par joueur dans le palmarès, pour corriger un prénom ou réunir deux fiches.
+- Une sauvegarde à copier ou à envoyer, pour emporter joueurs, scores, mots et réglages sur un autre téléphone.
+- La liste des mots écartés, à reprendre un par un ou à envoyer.
+- Les nouveautés s'annoncent une fois à l'accueil après une mise à jour.
+- Quatre paires de mots de plus remplacées après une seconde relecture : 571 paires en tout.
+
 ## 1.4.1
 
 - Les lecteurs d'écran lisent les indices notés et les scores des joueurs déjà venus.

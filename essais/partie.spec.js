@@ -124,7 +124,7 @@ test("les réglages : doublon refusé, rôles bornés, au moins une catégorie",
     await page.getByLabel("Prénom du joueur à ajouter").fill(nom);
     await page.keyboard.press("Enter");
   }
-  await page.getByText("Rôles").click();
+  await page.locator("#titre-roles").click();
   await expect(page.getByRole("button", { name: "Plus : Imposteurs" })).toBeDisabled();
   await page.getByRole("button", { name: "Moins : M. Blanc" }).click();
   await page.getByRole("button", { name: "Plus : Imposteurs" }).click();

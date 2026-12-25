@@ -273,7 +273,8 @@ La Belle au bois dormant|Raiponce
 Peter Pan|Le Petit Prince
 Buzz l'Éclair|Woody
 Le Petit Chaperon rouge|Boucle d'or
-Robin des Bois|D'Artagnan
+Robin des Bois|Guillaume Tell
+D'Artagnan|Cyrano de Bergerac
 Vampire|Loup-garou
 Fantôme|Zombie
 Sorcière|Fée
@@ -432,11 +433,11 @@ Guirlande|Boule de Noël
 Cadeau|Colis
 Chocolats de Pâques|Calendrier de l'avent
 Poisson d'avril|Canular
-Muguet du 1er mai|Bouquet de mariée
+Bouquet de mariée|Couronne de fleurs
 Pétard|Feu d'artifice
 Confettis|Serpentins
-Piñata|Chasse au trésor
-Bal masqué|Soirée pyjama
+Chasse aux œufs|Chasse au trésor
+Boum|Soirée pyjama
 Discothèque|Concert
 Fête foraine|Cirque
 Grande roue|Montagnes russes

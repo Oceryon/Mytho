@@ -1,10 +1,19 @@
 import * as moteur from "./moteur.js";
 import { CATEGORIES, MES_MOTS, nomCategorie } from "./mots.js";
-import { charger, enregistrer, toutEffacer } from "./memoire.js";
-import { coder, lirePaires, nettoyer } from "./partage.js";
+import { charger, enregistrer, relire, toutEffacer } from "./memoire.js";
+import { coder, coderSauvegarde, lirePaires, lireSauvegarde, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.4.1";
+export const VERSION = "1.5.0";
+/** Annoncées une fois à l'accueil, à qui jouait déjà. */
+const NOUVEAUTES = { version: "1.5.0", textes: [
+  ["Deux rôles spéciaux", "Le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant. À activer dans « Rôles »."],
+  ["Un temps de parole pour chacun", "De 15 à 60 secondes, dans « Minuteur ». Il repart tout seul au joueur suivant."],
+  ["Revoir la partie", "À la fin, manche par manche : qui a dit quoi, et qui est sorti."],
+  ["Une fiche par joueur", "Dans le palmarès, touche un prénom pour le corriger, ou pour réunir deux fiches."],
+  ["Une sauvegarde", "Emporte scores, mots et réglages sur un autre téléphone, depuis les réglages."],
+  ["Les mots écartés", "Retrouve leur liste dans les réglages, pour les reprendre un par un."],
+] };
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
@@ -35,7 +44,8 @@ function h(balise, props = {}, ...enfants) {
 /** Espaces insécables du français : un « ? » ou un guillemet ne part jamais seul à la ligne. */
 const insecable = (e) => (typeof e === "string" ? e.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : e);
 
-const titre = (texte, classe) => h("h1", { tabindex: "-1", class: classe }, texte);
+/** Le titre rétrécit si son plus long mot dépasse la largeur : petit téléphone, gros caractères. */
+const titre = (texte, classe) => h("h1", { tabindex: "-1", class: ["titre", classe].filter(Boolean).join(" "), style: `--largeur:${largeur(texte)}` }, texte);
 const bouton = (texte, action, props = {}) =>
   h("button", { type: "button", onclick: action, ...props }, texte);
 const principal = (texte, action, props = {}) => bouton(texte, action, { class: "principal", ...props });
@@ -50,9 +60,9 @@ const grandMot = (texte, classe) => h("span", { class: classe, style: `--largeur
 
 const ECRANS = {
   accueil, preparation, distribution, discussion, oubli, vote, urne, depouillement, revelation, fin,
-  regles, decouvrir, palmares, mesMots, recevoir, installer, partager, reglages,
+  regles, decouvrir, palmares, fiche, mesMots, ecartes, sauvegarde, nouveautes, juge, recevoir, installer, partager, reglages,
 };
-const EN_JEU = ["distribution", "discussion", "vote", "urne", "depouillement", "revelation", "fin"];
+const EN_JEU = ["distribution", "discussion", "vote", "juge", "urne", "depouillement", "revelation", "fin"];
 /** Couleur du fond : bleu quand un secret circule ou que les citoyens l'emportent, rose pour l'imposteur. */
 function ton() {
   const p = etat.partie;
@@ -112,7 +122,7 @@ function rafraichir() {
 /** Bouton « retour » du téléphone. Répond faux quand il n'y a plus qu'à sortir. */
 function retour() {
   if (ecran.nom === "accueil") return false;
-  aller(["vote", "urne", "depouillement", "oubli"].includes(ecran.nom) ? "discussion" : ecran.de ?? "accueil");
+  aller(["vote", "juge", "urne", "depouillement", "oubli"].includes(ecran.nom) ? "discussion" : ecran.de ?? "accueil", ecran.puis ? { de: ecran.puis } : {});
   return true;
 }
 window.mythoRetour = retour;
@@ -200,7 +210,8 @@ function accueil() {
       h("p", { class: "accroche" }, "Un téléphone, un mot, un menteur.")),
     rangee(["citoyen", "citoyen", "citoyen", "imposteur", "citoyen"]),
     h("div", { class: "mur" },
-      maj.version && miseAJour(true),
+      maj.version ? miseAJour(true) : aDuNouveau() && h("div", { class: "maj" }, h("p", {}, "Mytho a changé"),
+        bouton("Quoi de neuf ?", () => aller("nouveautes"), { class: "second" })),
       enCours && principal("Reprendre la partie", () => aller(etat.ecran.nom, etat.ecran)),
       bouton("Nouvelle partie", () => aller("preparation"), { class: enCours ? "second" : "principal" }),
       nouveauVenu() && bouton("Première fois ? Fais un essai", () => aller("decouvrir"), { class: "second" }),
@@ -211,6 +222,18 @@ function accueil() {
       h("div", { class: "deux" },
         partiesFinies() > 0 && discret("Palmarès", () => aller("palmares")),
         !installe() && discret("Installer", () => aller("installer")))),
+  ];
+}
+
+const aDuNouveau = () => etat.nouveautes !== NOUVEAUTES.version && !nouveauVenu();
+
+function nouveautes() {
+  etat.nouveautes = NOUVEAUTES.version;
+  enregistrer(etat);
+  return [
+    barre(discret("Retour", retour)),
+    titre("Quoi de neuf ?"),
+    ...NOUVEAUTES.textes.map(([nom, texte]) => h("section", {}, h("h2", {}, nom), h("p", {}, texte))),
   ];
 }
 
@@ -356,8 +379,9 @@ function categories() {
 function roles() {
   const c = composition();
   const imposteurs = (n) => pluriel(n, "imposteur");
-  const resume = etat.mode === "secret" ? imposteurs(c.blancs)
-    : [c.imposteurs && imposteurs(c.imposteurs), c.blancs && `${c.blancs} M. Blanc`].filter(Boolean).join(", ");
+  const resume = [...(etat.mode === "secret" ? [imposteurs(c.blancs)]
+    : [c.imposteurs && imposteurs(c.imposteurs), c.blancs && `${c.blancs} M. Blanc`]),
+  etat.juge && "Juge", etat.vengeur && "Vengeur"].filter(Boolean).join(", ");
   return repliable("roles", "Rôles", resume,
     etat.mode === "proches"
       ? [compteur("imposteurs", "Imposteurs", "Un mot voisin"), compteur("blancs", "M. Blanc", "Aucun mot, il improvise")]
@@ -371,7 +395,10 @@ function roles() {
         h("small", {}, etat.indice[etat.mode]
           ? "Il peut alors être le premier à parler."
           : "Sans elle, il ne parle jamais en premier."))),
-    !etat.auto && discret("Revenir au conseil", () => { etat.auto = true; rafraichir(); }));
+    !etat.auto && discret("Revenir au conseil", () => { etat.auto = true; rafraichir(); }),
+    h("p", { class: "note" }, "Rôles spéciaux, donnés en secret en plus du mot :"),
+    bascule("juge", "Juge", "En cas d'égalité, il se montre et choisit qui sort."),
+    bascule("vengeur", "Vengeur", "S'il est éliminé, il emporte quelqu'un avec lui."));
 }
 
 const versionDuJeu = () => choix("mode", "Version du jeu", [
@@ -379,9 +406,14 @@ const versionDuJeu = () => choix("mode", "Version du jeu", [
   ["secret", "Mot secret", "Tout le monde a le même mot, sauf l'imposteur, qui n'a rien."],
 ], etat.mode, (v) => { etat.mode = v; etat.auto = true; }, "cartes");
 
-const minuterie = () => repliable("minuteur", "Minuteur", etat.minuteur ? `${etat.minuteur} min` : "Sans",
+const minuterie = () => repliable("minuteur", "Minuteur",
+  [etat.minuteur && `${etat.minuteur} min`, etat.parole && `${etat.parole} s chacun`].filter(Boolean).join(", ") || "Sans",
+  h("p", { class: "note" }, "Pour toute la discussion"),
   choix("minuteur", "Minuteur de discussion", [[0, "Sans"], [1, "1 min"], [2, "2 min"], [3, "3 min"], [5, "5 min"]],
-    etat.minuteur, (v) => { etat.minuteur = v; }, "segments"));
+    etat.minuteur, (v) => { etat.minuteur = v; }, "segments"),
+  h("p", { class: "note" }, "Pour l'indice de chaque joueur"),
+  choix("parole", "Temps de parole de chaque joueur", [[0, "Sans"], [15, "15 s"], [30, "30 s"], [45, "45 s"], [60, "60 s"]],
+    etat.parole, (v) => { etat.parole = v; }, "segments"));
 
 const tours = () => repliable("tours", "Tours avant le vote", String(etat.tours),
   choix("tours", "Tours de parole avant chaque vote", [[1, "1 tour"], [2, "2 tours"], [3, "3 tours"]], etat.tours, (v) => { etat.tours = v; }, "segments"),
@@ -453,7 +485,8 @@ function distribuer() {
   etat.vues = vues;
   etat.palmares = moteur.connaitre(etat.palmares, etat.joueurs.map((j) => j.nom));
   etat.partie = moteur.creerPartie(etat.joueurs.map((j) => j.nom), paire,
-    { mode: etat.mode, ...composition(), indice: etat.indice[etat.mode] });
+    { mode: etat.mode, ...composition(), indice: etat.indice[etat.mode], pouvoirs: { juge: etat.juge, vengeur: etat.vengeur } });
+  etat.nouveautes = NOUVEAUTES.version; // on joue : l'annonce a fait son temps
   aller("distribution", { joueur: 0 });
 }
 
@@ -504,8 +537,14 @@ function preparation() {
 
 /* ---------- Distribution : maintenir pour voir ---------- */
 
+const POUVOIRS = {
+  juge: "Et tu es Juge : tu tranches les égalités.",
+  vengeur: "Et tu es Vengeur : si tu sors, tu emportes quelqu'un.",
+};
+const carteDe = (i) => ({ ...moteur.carte(etat.partie, i), pouvoir: etat.partie.joueurs[i].pouvoir });
+
 /** Le mot n'est à l'écran que pendant l'appui. `fait` est appelé après chaque lecture. */
-function voirMot({ mot, indice }, fait) {
+function voirMot({ mot, indice, pouvoir }, fait) {
   const zone = h("div", { class: "carte", "aria-live": "assertive" });
   const fenetre = h("div", { class: "fenetre" }, zone, h("div", { class: "volet g" }), h("div", { class: "volet d" }));
   let visible = false;
@@ -518,6 +557,7 @@ function voirMot({ mot, indice }, fait) {
       ? [h("small", {}, "Ton mot"), grandMot(mot, "mot")]
       : [h("small", {}, "Tu n'as pas de mot"), grandMot(nomRole("blanc", etat.partie.mode), "mot"),
         h("p", {}, indice ? `La catégorie : ${nomCategorie(indice).toLowerCase()}.` : "Écoute, improvise, et devine le mot des autres.")]));
+    if (pouvoir) zone.append(h("p", { class: "pouvoir" }, POUVOIRS[pouvoir]));
     tenir(zone);
     vibrer(15);
   };
@@ -560,7 +600,7 @@ function distribution({ joueur }) {
   // Le bouton n'arrive qu'après la première lecture. Il est ajouté, pas seulement rendu visible :
   // sinon les lecteurs d'écran d'Android ne le voient jamais.
   const place = h("div", { class: "place" });
-  const { fenetre, pave } = voirMot(moteur.carte(etat.partie, joueur), () => {
+  const { fenetre, pave } = voirMot(carteDe(joueur), () => {
     if (suite.isConnected) return;
     place.append(suite);
     racine.classList.add("lu");
@@ -643,6 +683,41 @@ function discussion() {
   ];
 }
 
+/** Le temps de parole d'un joueur. Une fois lancé, il repart tout seul à chaque joueur. */
+function sablier(secondes) {
+  let fin = null, horloge = null, lance = false;
+  const cadran = h("output", { role: "timer", "aria-label": "Temps de parole" });
+  const commande = bouton("C'est parti", () => {
+    preparerSon();
+    lance = !horloge;
+    repartir();
+  }, { class: "second" });
+  const boite = h("div", { class: "minuteur sablier" }, cadran, commande);
+  const arreter = () => { clearInterval(horloge); horloge = null; };
+  const montrer = (s) => { cadran.textContent = `${s} s`; };
+  function repartir() {
+    arreter();
+    boite.classList.remove("ecoule");
+    commande.textContent = lance ? "Arrêter" : "C'est parti";
+    montrer(secondes);
+    if (!lance) return;
+    fin = Date.now() + secondes * 1000;
+    horloge = setInterval(() => {
+      const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+      montrer(s);
+      if (s > 0) return;
+      arreter();
+      boite.classList.add("ecoule");
+      commande.textContent = "Relancer";
+      vibrer([200, 100, 200]);
+      jouer("minuteur");
+    }, 200);
+  }
+  menage.push(arreter);
+  repartir();
+  return { boite, repartir, arreter };
+}
+
 /** Qui parle, ce qu'il dit et ce qui a été dit. Seul ce bloc change quand on note : le clavier et le minuteur restent en place. */
 function parole() {
   const ordre = moteur.ordreDeParole(etat.partie);
@@ -651,31 +726,36 @@ function parole() {
     ? "Chacun son tour, un indice sur le mot. Assez clair pour prouver qu'on le connaît, assez flou pour ne pas le donner à l'imposteur."
     : "Chacun son tour, un indice sur son mot. Assez clair pour les siens, assez flou pour les autres.");
   const entete = h("h1", { tabindex: "-1" });
-  if (!etat.noter) {
+  if (!etat.noter && !etat.parole) {
     entete.append(grandMot(nom(ordre[0]), "nom"), h("span", { class: "suite" }, "commence"));
     return [entete, consigne, h("ol", { class: "ordre" }, ordre.map((i) => h("li", {}, nom(i), dits(i))))];
   }
   let parle;
+  const temps = etat.parole > 0 && sablier(etat.parole);
   const champ = h("input", { id: "indice-dit", maxlength: "40", autocomplete: "off", enterkeyhint: "next" });
-  const passer = bouton("Passer", () => retenir(""), { class: "discret" });
+  const passer = bouton(etat.noter ? "Passer" : "Au suivant", () => retenir(""), { class: etat.noter ? "discret" : "second" });
   const remarque = h("p", { class: "alerte", role: "status" });
   const liste = h("ol", { class: "ordre dits" });
   const saisie = h("form", { class: "ajout", onsubmit: (e) => { e.preventDefault(); if (champ.value.trim()) retenir(champ.value); else champ.focus(); } },
-    champ, h("button", { class: "second" }, "Noter"), passer);
+    etat.noter && champ, etat.noter && h("button", { class: "second" }, "Noter"), passer);
   const montrer = (choisi = moteur.aLuiDeParler(etat.partie)) => {
     parle = choisi;
     const fini = parle === undefined;
     entete.replaceChildren(...(fini ? ["Tout le monde a parlé"]
       : [grandMot(nom(parle), "nom"), h("span", { class: "suite" }, parle === ordre[0] ? "commence" : "donne un indice")]));
     saisie.hidden = fini;
-    consigne.hidden = fini || moteur.indicesDuJoueur(etat.partie, ordre[0]).length > 0;
+    consigne.hidden = fini || parle !== ordre[0] || moteur.indicesDuJoueur(etat.partie, parle).length > 0;
+    if (temps) {
+      temps.boite.hidden = fini;
+      if (fini) temps.arreter(); else temps.repartir();
+    }
     if (!fini) {
       champ.value = "";
       champ.placeholder = `Ce que dit ${nom(parle)}`;
       champ.setAttribute("aria-label", `Indice ${de(nom(parle))}`);
     }
     liste.replaceChildren(...ordre.map((i) => h("li", { class: i === parle && "actuel" },
-      bouton(h("span", {}, h("strong", {}, nom(i)), dits(i)), () => { montrer(i); champ.focus(); }, { "aria-label": [`Noter l'indice ${de(nom(i))}`, ...moteur.indicesDuJoueur(etat.partie, i)].join(", ") }))));
+      bouton(h("span", {}, h("strong", {}, nom(i)), dits(i)), () => { montrer(i); champ.focus(); }, { "aria-label": [etat.noter ? `Noter l'indice ${de(nom(i))}` : `La parole à ${nom(i)}`, ...moteur.indicesDuJoueur(etat.partie, i)].join(", ") }))));
   };
   const retenir = (texte) => {
     const autre = texte && moteur.dejaDit(etat.partie, parle, texte);
@@ -686,7 +766,7 @@ function parole() {
     if (parle === undefined) champ.blur();
   };
   montrer();
-  return [entete, consigne, saisie, remarque, liste];
+  return [entete, consigne, saisie, temps && temps.boite, remarque, liste];
 }
 
 function oubli({ joueur }) {
@@ -708,7 +788,7 @@ function oubli({ joueur }) {
           if (pairesChoisies().length) distribuer(); else aller("preparation");
         })),
     ];
-  const { fenetre, pave } = voirMot(moteur.carte(p, joueur));
+  const { fenetre, pave } = voirMot(carteDe(joueur));
   return [
     barre(discret("Retour", revenir)),
     h("p", { class: "passe" }, "Le téléphone est pour"),
@@ -731,12 +811,13 @@ const candidats = (joueurs, titre, designer) =>
   h("div", { class: "candidats", role: "radiogroup", "aria-label": titre }, joueurs.map((j) => h("label", {},
     h("input", { type: "radio", name: "elu", onchange: () => designer(j) }), h("span", {}, j.nom, j.i !== undefined && dits(j.i)))));
 
-function sortir(i) {
+/** `par` : le prénom du Vengeur qui l'emporte, sinon c'est le groupe. */
+function sortir(i, par) {
   preparerSon();
   etat.partie = moteur.eliminer(etat.partie, i);
   compterLesPoints();
   jouer(calme.matches ? sonDuRole() : "suspense");
-  aller("revelation");
+  aller("revelation", { par });
 }
 const sonDuRole = () => (etat.partie.joueurs[etat.partie.dernierElimine].role === "citoyen" ? "citoyen" : "adversaire");
 
@@ -759,7 +840,30 @@ function vote() {
       valider.classList.add("danger");
       valider.textContent = `Éliminer ${j.nom}`;
     }),
-    h("div", { class: "pied" }, valider, discret("Égalité, personne ne sort", personneNeSort)),
+    h("div", { class: "pied" }, valider, moteur.juge(p)
+      ? discret("Égalité, au Juge de trancher", () => aller("juge"))
+      : discret("Égalité, personne ne sort", personneNeSort)),
+  ];
+}
+
+/** Égalité : le Juge se montre et choisit. `parmi` contient les ex aequo quand le téléphone a compté les voix. */
+function juge({ parmi }) {
+  const p = etat.partie;
+  const { nom, i } = moteur.juge(p);
+  let elu = null;
+  const valider = bouton("Désigne quelqu'un", () => sortir(elu), { class: "principal", disabled: true });
+  return [
+    barre(discret("Retour", () => aller("discussion")), h("span", {}, `Manche ${p.manche}`)),
+    h("p", { class: "passe" }, "Le Juge est"),
+    h("h1", { tabindex: "-1" }, grandMot(nom, "nom")),
+    h("p", {}, "À toi de trancher entre les ex aequo. Tout le monde sait maintenant qui tu es."),
+    candidats(moteur.vivants(p).filter((j) => j.i !== i && (!parmi || parmi.includes(j.i))), "Choix du Juge", (j) => {
+      elu = j.i;
+      valider.disabled = false;
+      valider.classList.add("danger");
+      valider.textContent = `Éliminer ${j.nom}`;
+    }),
+    h("div", { class: "pied" }, valider, discret("Personne ne sort", personneNeSort)),
   ];
 }
 
@@ -801,8 +905,9 @@ function depouillement({ voix, parmi }) {
       h("strong", {}, nom(i)), h("span", {}, `${n} voix`), h("i", { style: `--part:${n / compte[0][1]}` })))),
     h("div", { class: "pied" },
       !egalite && principal(`Éliminer ${nom(tete[0])}`, () => sortir(tete[0]), { class: "principal danger" }),
-      egalite && !parmi && principal("Voter entre eux", () => aller("urne", { voix: [], parmi: tete })),
-      egalite && (parmi ? principal : discret)("Personne ne sort", personneNeSort)),
+      egalite && moteur.juge(p) ? principal("Au Juge de trancher", () => aller("juge", { parmi: tete })) : [
+        egalite && !parmi && principal("Voter entre eux", () => aller("urne", { voix: [], parmi: tete })),
+        egalite && (parmi ? principal : discret)("Personne ne sort", personneNeSort)]),
   ];
 }
 
@@ -849,6 +954,20 @@ function tentative(nom) {
   return bloc;
 }
 
+/** Le Vengeur choisit qui l'accompagne. */
+function vengeance(nom) {
+  let elu = null;
+  const valider = bouton("Choisis quelqu'un", () => sortir(elu, nom), { class: "principal", disabled: true });
+  return h("div", { class: "tentative" },
+    h("p", {}, `${nom} avait aussi le rôle de Vengeur, et emporte quelqu'un.`),
+    candidats(moteur.vivants(etat.partie), "Qui l'accompagne", (j) => {
+      elu = j.i;
+      valider.disabled = false;
+      valider.textContent = `Emporter ${j.nom}`;
+    }),
+    valider);
+}
+
 const calme = matchMedia("(prefers-reduced-motion: reduce)");
 /** Le temps de retenir son souffle entre le vote et le rôle. */
 const suspense = () => ecran.nom === "revelation" && !ecran.vu && !calme.matches;
@@ -861,21 +980,21 @@ function revelation() {
     menage.push(() => clearTimeout(attente));
     return [
       barre(quitter(), h("span", {}, `Manche ${p.manche}`)),
-      h("p", { class: "passe" }, "Le groupe élimine"),
+      h("p", { class: "passe" }, ecran.par ? `${ecran.par} emporte` : "Le groupe élimine"),
       h("h1", { tabindex: "-1" }, grandMot(j.nom, "nom")),
       rangee(["blanc"], "attente"),
     ];
   }
   const restants = moteur.vivants(p).filter((v) => v.role !== "citoyen").length;
-  const devine = moteur.doitDeviner(p);
+  const devine = moteur.doitDeviner(p), venge = moteur.doitVenger(p);
   return [
     barre(quitter(), h("span", {}, `Manche ${p.manche}`)),
     h("p", { class: "passe" }, `${j.nom} était`),
     h("h1", { tabindex: "-1", class: "role" }, grandMot(nomRole(j.role, p.mode), "mot")),
-    devine ? tentative(j.nom)
-      : !p.gagnants && h("p", {}, `Encore ${pluriel(restants, "adversaire")} à démasquer.`),
+    devine ? tentative(j.nom) : venge ? vengeance(j.nom)
+      : !p.gagnants && h("p", {}, `Encore ${pluriel(restants, "adversaire")} à démasquer.${j.pouvoir === "juge" ? " Et plus de Juge pour trancher les égalités." : ""}`),
     rangee([figure(j.role, p.mode)]),
-    !devine && h("div", { class: "pied" }, p.gagnants
+    !devine && !venge && h("div", { class: "pied" }, p.gagnants
       ? principal("Voir le résultat", versLaFin)
       : principal("Manche suivante", () => {
         etat.partie = moteur.mancheSuivante(p);
@@ -910,9 +1029,10 @@ function fin() {
       h("caption", {}, "Classement"),
       h("thead", {}, h("tr", {}, ["Joueur", "Gagné", "Total"].map((t) => h("th", { scope: "col" }, t)))),
       h("tbody", {}, classement.map((j) => h("tr", {},
-        h("th", { scope: "row" }, j.nom, h("small", { class: j.role }, nomRole(j.role, p.mode)), dits(j.i)),
+        h("th", { scope: "row" }, j.nom, h("small", { class: j.role }, nomRole(j.role, p.mode) + (j.pouvoir ? `, ${NOMS_POUVOIRS[j.pouvoir]}` : "")), dits(j.i)),
         h("td", {}, j.gain ? `+${j.gain}` : ""),
         h("td", {}, String(j.total)))))),
+      recit(p),
       ecarter()),
     h("div", { class: "pied" },
       principal("Rejouer", distribuer, { disabled: pairesChoisies().length === 0 }),
@@ -920,6 +1040,28 @@ function fin() {
         discret("Table et réglages", () => aller("preparation")),
         discret("Palmarès", () => aller("palmares", { de: "fin" })))),
   ];
+}
+
+const NOMS_POUVOIRS = { juge: "Juge", vengeur: "Vengeur" };
+
+/** La partie manche par manche. Rien à raconter quand tout s'est joué d'un coup, sans indice noté. */
+function recit(p) {
+  const notes = (p.indices ?? []).filter((d) => d.texte);
+  if (!p.sorties || (p.manche === 1 && !notes.length && p.sorties.length < 2)) return null;
+  const nom = (i) => p.joueurs[i].nom;
+  const sortie = ({ i, par }) => {
+    const role = nomRole(p.joueurs[i].role, p.mode);
+    return h("p", {}, h("strong", {}, Number.isInteger(par) ? `${nom(par)} emporte ${nom(i)}` : `${nom(i)} sort`), ` : ${role}.`);
+  };
+  return repliable("recit", "Revoir la partie", pluriel(p.manche, "manche"),
+    h("ol", { class: "recit" }, Array.from({ length: p.manche }, (_, k) => k + 1).map((manche) => {
+      const sorties = p.sorties.filter((s) => s.manche === manche);
+      return h("li", {},
+        h("h3", {}, `Manche ${manche}`),
+        h("ul", {}, notes.filter((d) => d.manche === manche).map((d) => h("li", {}, h("span", {}, nom(d.i)), ` ${d.texte}`))),
+        sorties.length ? sorties.map(sortie) : h("p", {}, "Égalité, personne ne sort."),
+        manche === p.manche && p.gagnants === "blanc" && h("p", {}, `${nom(p.dernierElimine)} trouve le mot.`));
+    })));
 }
 
 /** Une paire ratée ne doit pas gâcher deux soirées. */
@@ -970,7 +1112,7 @@ function palmares() {
       h("caption", {}, "Palmarès des joueurs"),
       h("thead", {}, h("tr", {}, ["Joueur", "Parties", "Points"].map((t) => h("th", { scope: "col" }, t)))),
       h("tbody", {}, joueurs.filter((j) => j.parties).toSorted((a, b) => b.points - a.points || a.parties - b.parties).map((j) => h("tr", {},
-        h("th", { scope: "row" }, j.nom, h("small", { class: "citoyen" },
+        h("th", { scope: "row" }, bouton(j.nom, () => aller("fiche", { prenom: j.nom, de: "palmares", puis: ecran.de }), { class: "lien" }), h("small", { class: "citoyen" },
           [pluriel(j.gagnees, "gagnée"), j.mytho && `menteur ${fois(j.mytho)}`].filter(Boolean).join(", "))),
         h("td", {}, String(j.parties)),
         h("td", {}, nombre.format(j.points))))))),
@@ -978,6 +1120,69 @@ function palmares() {
       etat.palmares = moteur.palmaresVide();
       rafraichir();
     }, { id: "effacer-palmares" })),
+  ];
+}
+
+/** Un joueur : ses chiffres, et de quoi corriger son prénom ou réunir deux fiches. */
+function fiche({ prenom }) {
+  const j = etat.palmares.joueurs.find((k) => moteur.memeNom(k.nom, prenom));
+  if (!j) return palmares();
+  const champ = h("input", { id: "prenom", value: j.nom, maxlength: "16", "aria-label": "Prénom", autocomplete: "off", autocapitalize: "words", enterkeyhint: "done" });
+  const alerte = h("p", { class: "alerte", role: "status" });
+  const valider = h("button", { class: "second" }, "Corriger");
+  const assis = (n) => etat.joueurs.some((k) => moteur.memeNom(k.nom, n));
+  let accord = null; // prénom pour lequel on a confirmé la réunion
+  const corriger = (e) => {
+    e.preventDefault();
+    const nouveau = champ.value.trim().replace(/\s+/g, " ");
+    if (!nouveau || nouveau === j.nom) return champ.focus();
+    const autre = etat.palmares.joueurs.find((k) => k !== j && moteur.memeNom(k.nom, nouveau));
+    if ((autre || !moteur.memeNom(nouveau, j.nom)) && assis(j.nom) && assis(nouveau)) {
+      alerte.textContent = `${j.nom} et ${nouveau} sont tous les deux à table.`;
+      return;
+    }
+    if (autre && accord !== nouveau) {
+      accord = nouveau;
+      alerte.textContent = `${autre.nom} a déjà une fiche (${carriere(autre)}). Les réunir ne se défait pas.`;
+      valider.textContent = "Réunir";
+      valider.className = "danger";
+      return;
+    }
+    const changer = (n) => (moteur.memeNom(n, j.nom) ? nouveau : n);
+    etat.joueurs.forEach((k) => { k.nom = changer(k.nom); });
+    etat.partie?.joueurs.forEach((k) => { k.nom = changer(k.nom); });
+    etat.tables.forEach((t) => {
+      t.joueurs = t.joueurs.map(changer).filter((n, i, tous) => tous.findIndex((m) => moteur.memeNom(m, n)) === i);
+    });
+    etat.palmares = moteur.renommer(etat.palmares, j.nom, nouveau);
+    aller("fiche", { prenom: nouveau, de: ecran.de, puis: ecran.puis });
+  };
+  champ.addEventListener("input", () => {
+    if (!accord) return;
+    accord = null;
+    alerte.textContent = "";
+    valider.textContent = "Corriger";
+    valider.className = "second";
+  });
+  const part = j.parties ? Math.round((100 * j.gagnees) / j.parties) : 0;
+  return [
+    barre(discret("Retour", retour)),
+    h("h1", { tabindex: "-1" }, grandMot(j.nom, "nom")),
+    h("dl", { class: "chiffres" },
+      [[j.parties, j.parties > 1 ? "parties" : "partie"], [j.points, j.points > 1 ? "points" : "point"], [`${part} %`, "de parties gagnées"]]
+        .map(([n, quoi]) => h("div", {}, h("dt", {}, quoi), h("dd", {}, typeof n === "number" ? nombre.format(n) : n)))),
+    h("p", {}, j.mytho
+      ? `Sans le bon mot ${pluriel(j.mytho, "fois", "fois")} : ${pluriel(j.reussites, "victoire")}, ${pluriel(j.demasque, "élimination")}.`
+      : "Toujours citoyen jusqu'ici."),
+    h("section", {},
+      h("h2", {}, "Corriger le prénom"),
+      h("p", { class: "note" }, "Deux fiches pour la même personne ? Écris ici le prénom de l'autre, elles n'en feront plus qu'une."),
+      h("form", { class: "ajout", onsubmit: corriger }, champ, valider),
+      alerte),
+    h("div", { class: "groupe" }, effacement("Oublier ce joueur", "Et ses scores", () => {
+      etat.palmares.joueurs = etat.palmares.joueurs.filter((k) => k !== j);
+      retour();
+    }, { id: "oublier" })),
   ];
 }
 
@@ -1241,7 +1446,62 @@ function motsEnJeu() {
       categories(),
       ligne("Mes mots", etat.mesMots.length ? pluriel(etat.mesMots.length, "paire") : "Aucun", () => aller("mesMots", { de: "reglages" })),
       jouees > 0 && ligne("Remettre tous les mots en jeu", "", () => { etat.vues = []; rafraichir(); }),
-      etat.ecartees.length > 0 && ligne("Reprendre les mots écartés", String(etat.ecartees.length), () => { etat.ecartees = []; rafraichir(); })));
+      etat.ecartees.length > 0 && ligne("Mots écartés", pluriel(etat.ecartees.length, "paire"), () => aller("ecartes", { de: "reglages" }))));
+}
+
+function ecartes() {
+  const noms = etat.ecartees.map((c) => c.split("|").join(" / "));
+  const texte = `Paires à revoir dans Mytho :\n${noms.join("\n")}`;
+  return [
+    barre(discret("Retour", retour)),
+    titre("Mots écartés"),
+    h("p", {}, noms.length ? "Ces mots ne sont plus jamais proposés ensemble." : "Tous les mots sont en jeu."),
+    h("ul", { class: "joueurs" }, noms.map((n, i) => h("li", {},
+      h("span", {}, n),
+      discret("Reprendre", () => { etat.ecartees.splice(i, 1); rafraichir(); }, { "aria-label": `Reprendre ${n}` })))),
+    noms.length > 0 && (navigator.share
+      ? bouton("Envoyer la liste", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" })
+      : copier("Copier la liste", texte, "Liste copiée")),
+  ];
+}
+
+/* ---------- Sauvegarde ---------- */
+
+function sauvegarde() {
+  const texte = `Ma sauvegarde Mytho du ${new Date().toLocaleDateString("fr-FR")}, à coller dans Réglages > Sauvegarde :\n${coderSauvegarde(etat)}`;
+  const champ = h("textarea", { id: "sauvegarde", rows: "3", "aria-label": "Message de sauvegarde", autocomplete: "off" });
+  const suite = h("div", { class: "coller", role: "status" });
+  const lire = (e) => {
+    e.preventDefault();
+    if (!champ.value.trim()) return champ.focus();
+    const brut = lireSauvegarde(champ.value);
+    if (!brut) return suite.replaceChildren(h("p", {}, "Pas de sauvegarde entière dans ce message. Copie-le en entier, jusqu'au dernier caractère."));
+    const lu = relire(brut);
+    const n = lu.palmares.citoyens + lu.palmares.imposteurs + lu.palmares.blanc;
+    suite.replaceChildren(
+      h("p", {}, `Elle contient ${pluriel(lu.palmares.joueurs.length, "joueur")}, ${pluriel(n, "partie")} et ${pluriel(lu.mesMots.length, "paire ajoutée", "paires ajoutées")}. Elle remplace tout ce qui est sur ce téléphone.`),
+      bouton("Remplacer par la sauvegarde", () => {
+        const { vues, majVue, nouveautes: vu } = etat;
+        Object.assign(etat, lu, { vues, majVue, nouveautes: vu });
+        retrait = null;
+        aller("accueil");
+      }, { class: "danger" }));
+  };
+  return [
+    barre(discret("Retour", retour)),
+    titre("Sauvegarde"),
+    h("section", {},
+      h("h2", {}, "Emporter"),
+      h("p", {}, "Joueurs, scores, mots ajoutés et réglages tiennent dans un message. Envoie-le-toi, ou garde-le dans tes notes."),
+      navigator.share
+        ? bouton("Envoyer ma sauvegarde", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" })
+        : copier("Copier ma sauvegarde", texte, "Copiée, colle-la dans un message")),
+    h("section", {},
+      h("h2", {}, "Retrouver"),
+      h("p", {}, "Colle ici le message, sur ce téléphone ou sur un autre."),
+      h("form", { class: "coller", onsubmit: lire }, champ, h("button", { class: "second" }, "Lire la sauvegarde")),
+      suite),
+  ];
 }
 
 /* Mise à jour. Installé depuis le navigateur, le jeu se met à jour seul et le bouton ne fait qu'avancer l'heure.
@@ -1330,7 +1590,9 @@ function reglages() {
       DANS_ANDROID && bascule("majAuto", "Chercher à l'ouverture", "Une fois par jour au plus. Rien ne s'installe sans ton accord."),
       h("div", { class: "groupe" },
         !installe() && ligne("Installer", "", () => aller("installer", { de: "reglages" })),
-        ligne("Partager", "Code QR", () => aller("partager", { de: "reglages" })))),
+        ligne("Partager", "Code QR", () => aller("partager", { de: "reglages" })),
+        ligne("Sauvegarde", "Vers un autre téléphone", () => aller("sauvegarde", { de: "reglages" })),
+        ligne("Quoi de neuf ?", "", () => aller("nouveautes", { de: "reglages" })))),
     h("section", {},
       h("h2", {}, "Repartir de zéro"),
       h("div", { class: "groupe" },
@@ -1363,6 +1625,9 @@ function regles() {
       "Chacun son tour donne un indice : un mot, ou une courte phrase. Interdit de dire son mot, de le traduire ou de répéter un indice. Quelqu'un peut noter les indices dans le téléphone : on les relit en votant.",
       "Après un tour, ou deux ou trois selon les réglages, on discute, puis on vote en pointant du doigt. Le plus désigné sort et son rôle est révélé. En cas d'égalité, personne ne sort et on refait un tour.",
       "Dans les réglages, le vote peut être secret : le téléphone passe de main en main, puis il compte les voix."),
+    partieDe("Rôles spéciaux",
+      "Facultatifs, à activer dans les réglages. Celui qui en reçoit un le lit en secret sous son mot, et garde son camp.",
+      "Le Juge se montre à la première égalité et choisit qui sort. Le Vengeur, quand il est éliminé, emporte quelqu'un avec lui : le résultat n'est connu qu'après."),
     partieDe("Qui gagne",
       `Les citoyens gagnent quand tous leurs adversaires sont sortis : ${citoyen} points chacun, même éliminés.`,
       `Les imposteurs gagnent s'il ne reste qu'un citoyen. Ceux qui sont encore en jeu marquent ${imposteur} points, ou ${blanc} s'ils n'avaient pas de mot.`,
@@ -1379,6 +1644,7 @@ function regles() {
 
 // La police sert à mesurer les mots : on l'attend, sans jamais bloquer le jeu si elle manque
 await document.fonts.load("800 100px Bricolage").catch(() => {});
+if (nouveauVenu()) etat.nouveautes = NOUVEAUTES.version; // pour lui, tout est neuf
 lireAdresse();
 poserFond();
 dessiner({ nouveau: true });

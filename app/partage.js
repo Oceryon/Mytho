@@ -5,11 +5,26 @@ import { clePaire, normaliser } from "./moteur.js";
 const LONGUEUR_MAX = 26;
 export const PAIRES_MAX = 500;
 
-/** La partie de l'adresse qui contient les paires. */
-export function coder(paires) {
-  const octets = new TextEncoder().encode(paires.map((p) => p.join("|")).join("\n"));
+function emballer(texte) {
+  const octets = new TextEncoder().encode(texte);
   const b64 = btoa(Array.from(octets, (o) => String.fromCharCode(o)).join(""));
-  return "#mots=" + b64.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  return b64.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+/** La partie de l'adresse qui contient les paires. */
+export const coder = (paires) => "#mots=" + emballer(paires.map((p) => p.join("|")).join("\n"));
+
+/** Ce qui ne voyage pas : la partie en cours, les mots déjà joués (trop longs) et ce qui ne vaut que pour ce téléphone. */
+const RESTE_ICI = ["partie", "ecran", "vues", "majVue", "nouveautes"];
+
+/** Tout le jeu dans un message. */
+export const coderSauvegarde = (etat) => "Mytho-sauvegarde:"
+  + emballer(JSON.stringify(Object.fromEntries(Object.entries(etat).filter(([cle]) => !RESTE_ICI.includes(cle)))));
+
+/** Le contenu d'une sauvegarde, à faire relire par la mémoire, ou null si le message n'en contient pas d'entière. */
+export function lireSauvegarde(message) {
+  const brut = decoder(message.match(/Mytho-sauvegarde:([\w-]+)/)?.[1] ?? "");
+  try { return JSON.parse(brut)?.palmares ? brut : null; } catch { return null; }
 }
 
 function decoder(code) {

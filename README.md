@@ -29,15 +29,17 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Ce qu'il y a dedans
 
-- 570 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
+- 571 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
 - « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien.
 - Vote à main levée, ou secret : le téléphone passe et compte les voix.
+- Deux rôles spéciaux facultatifs : le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant.
+- Le récit de la partie à la fin : qui a dit quoi, et qui est sorti.
 - Une partie d'essai pour apprendre en une minute.
 - Un, deux ou trois tours de parole avant le vote, et les indices de chacun notés pour les relire en votant.
-- Joueurs déjà venus, avec leurs parties et leurs points, tables gardées, et un palmarès qui dure d'une soirée à l'autre.
+- Joueurs déjà venus, avec leurs parties et leurs points, tables gardées, et un palmarès qui dure d'une soirée à l'autre. Une sauvegarde les emporte sur un autre téléphone.
 - Le mot ne s'affiche que tant qu'on appuie : personne ne le lit en passant le téléphone.
 - Répartition des rôles conseillée selon le nombre de joueurs, et modifiable.
-- Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.
+- Minuteur de discussion, temps de parole par joueur, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.
 - Un écran de réglages : rôles, catégories, minuteur, apparence claire ou sombre, son, vibrations.
 - Un code QR pour passer le jeu à ses voisins de table.
 - Prénoms, mots et points restent dans le téléphone. L'application Android ne se connecte qu'à GitHub, pour chercher une nouvelle version, et l'on peut couper cette recherche.

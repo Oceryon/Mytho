@@ -24,6 +24,8 @@ const parDefaut = () => ({
   mesMots: [], // paires ajoutées : [mot, mot voisin]
   tables: [], // tablées gardées : { nom, joueurs: [prénoms] }
   palmares: palmaresVide(),
+  majAuto: true, // application Android : chercher une nouvelle version à l'ouverture
+  majVue: { le: 0, version: null }, // dernière recherche réussie, et la version qui attend
   guide: false, // la partie d'essai a été faite
   partie: null,
   ecran: null, // où reprendre la partie : { nom, joueur }
@@ -45,6 +47,7 @@ export function relire(brut) {
       .map((j) => ({ nom: j.nom, points: entier(j.points) ? j.points : 0 }));
   if (lu.mode === "secret") e.mode = "secret";
   if (lu.vote === "secret") e.vote = "secret";
+  if (entier(lu.majVue?.le)) e.majVue = { le: lu.majVue.le, version: texte(lu.majVue.version) ? lu.majVue.version : null };
   if (Array.isArray(lu.tables))
     e.tables = lu.tables.filter((t) => texte(t?.nom) && Array.isArray(t.joueurs))
       .map((t) => ({ nom: t.nom, joueurs: t.joueurs.filter(texte).slice(0, JOUEURS_MAX) }));
@@ -54,7 +57,7 @@ export function relire(brut) {
     e.palmares.joueurs = lu.palmares.joueurs.filter((j) => texte(j?.nom))
       .map((j) => ({ nom: j.nom, ...Object.fromEntries(comptes.map((c) => [c, entier(j[c]) ? j[c] : 0])) }));
   }
-  for (const c of ["auto", "son", "vibrations", "guide"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  for (const c of ["auto", "son", "vibrations", "guide", "majAuto"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
   if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
   for (const c of ["imposteurs", "blancs", "minuteur"]) if (entier(lu[c])) e[c] = lu[c];
   for (const m of ["proches", "secret"])

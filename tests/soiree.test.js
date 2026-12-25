@@ -69,3 +69,10 @@ test("tables et palmarès se relisent, même abîmés", () => {
     assert.deepEqual([f.tables, f.palmares.joueurs], [[], []]);
   }
 });
+
+test("le réglage de mise à jour se relit, et une date abîmée fait chercher à nouveau", () => {
+  assert.deepEqual([relire("{}").majAuto, relire("{}").majVue], [true, { le: 0, version: null }]);
+  const e = relire(JSON.stringify({ majAuto: false, majVue: { le: 12, version: "2.0.0" } }));
+  assert.deepEqual([e.majAuto, e.majVue], [false, { le: 12, version: "2.0.0" }]);
+  assert.deepEqual(relire(JSON.stringify({ majVue: { le: "hier", version: 3 } })).majVue, { le: 0, version: null });
+});

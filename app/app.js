@@ -4,7 +4,7 @@ import { charger, enregistrer, toutEffacer } from "./memoire.js";
 import { coder, lirePaires, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
@@ -199,6 +199,7 @@ function accueil() {
       h("p", { class: "accroche" }, "Un téléphone, un mot, un menteur.")),
     rangee(["citoyen", "citoyen", "citoyen", "imposteur", "citoyen"]),
     h("div", { class: "mur" },
+      maj.version && miseAJour(true),
       enCours && principal("Reprendre la partie", () => aller(etat.ecran.nom, etat.ecran)),
       bouton("Nouvelle partie", () => aller("preparation"), { class: enCours ? "second" : "principal" }),
       nouveauVenu() && bouton("Première fois ? Fais un essai", () => aller("decouvrir"), { class: "second" }),
@@ -1134,14 +1135,33 @@ function motsEnJeu() {
 }
 
 /* Mise à jour. Installé depuis le navigateur, le jeu se met à jour seul et le bouton ne fait qu'avancer l'heure.
-   L'application Android, elle, va voir sur GitHub, et seulement quand on appuie. */
+   L'application Android, elle, va voir sur GitHub : quand on appuie, et à l'ouverture si le réglage le permet. */
 let maj = { etat: "repos" };
+let sansBruit = false; // recherche faite à l'ouverture : on ne parle que s'il y a du nouveau
 window.mythoMaj = (reponse) => {
-  maj = reponse;
-  if (ecran.nom === "reglages") rafraichir();
+  if (DANS_ANDROID && ["ajour", "disponible"].includes(reponse.etat)) {
+    etat.majVue = { le: Date.now(), version: reponse.version ?? null };
+    enregistrer(etat);
+  }
+  const taire = sansBruit && ["ajour", "echec"].includes(reponse.etat);
+  sansBruit = false;
+  if (taire) return;
+  maj = { version: maj.version, ...reponse };
+  if (["accueil", "reglages"].includes(ecran.nom)) rafraichir();
 };
 
+/** Une fois par jour au plus, ou à chaque ouverture tant qu'une version attend d'être installée. */
+function chercherALOuverture() {
+  if (!DANS_ANDROID || !etat.majAuto || maj.etat !== "repos" || sansBruit) return;
+  const { le, version } = etat.majVue;
+  const depuis = Date.now() - le;
+  if (depuis >= 0 && depuis < 86_400_000 && (!version || version === VERSION)) return;
+  sansBruit = true;
+  window.MythoAndroid.chercherMiseAJour();
+}
+
 async function chercherMiseAJour() {
+  sansBruit = false;
   window.mythoMaj({ etat: "cherche" });
   if (DANS_ANDROID) return window.MythoAndroid.chercherMiseAJour();
   if (versionPrete) return location.reload();
@@ -1155,17 +1175,18 @@ async function chercherMiseAJour() {
   }
 }
 
-function miseAJour() {
+/** `bref` : sur l'accueil, une ligne au-dessus des boutons. */
+function miseAJour(bref) {
   const chercher = (texte = "Chercher une mise à jour") => bouton(texte, chercherMiseAJour, { class: "second", id: "maj" });
   const dire = (texte) => h("p", { role: "status" }, texte);
-  return h("div", { class: "maj" }, ...{
-    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Mytho se connecte à GitHub à ce moment-là, et jamais autrement.")],
+  return h("div", { class: "maj" }, {
+    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Mytho ne se connecte qu'à GitHub, et seulement pour chercher une nouvelle version.")],
     cherche: () => [dire("Recherche en cours…")],
     ajour: () => [dire("Mytho est à jour."), chercher("Chercher encore")],
-    disponible: () => [dire(`La version ${maj.version} est disponible.`),
-      principal(`Installer la version ${maj.version}`, () => { window.mythoMaj({ etat: "telecharge" }); window.MythoAndroid.installerMiseAJour(); }, { id: "maj" })],
+    disponible: () => [dire(bref ? `Version ${maj.version} disponible` : `La version ${maj.version} est disponible.`),
+      bouton(bref ? "Installer" : `Installer la version ${maj.version}`, () => { window.mythoMaj({ etat: "telecharge" }); window.MythoAndroid.installerMiseAJour(); }, { id: "maj", class: bref ? "second" : "principal" })],
     telecharge: () => [dire("Téléchargement en cours…")],
-    confirme: () => [dire("Android te demande de confirmer, puis Mytho se ferme : rouvre-le, tout est gardé."), chercher("Chercher encore")],
+    confirme: () => [dire("Android te demande de confirmer, puis Mytho se ferme : rouvre-le, tout est gardé."), !bref && chercher("Chercher encore")],
     echec: () => [dire(maj.raison), chercher("Réessayer")],
   }[maj.etat]());
 }
@@ -1196,6 +1217,7 @@ function reglages() {
       h("h2", {}, "L'application"),
       h("p", {}, `Version ${VERSION}`),
       miseAJour(),
+      DANS_ANDROID && bascule("majAuto", "Chercher à l'ouverture", "Une fois par jour au plus. Rien ne s'installe sans ton accord."),
       h("div", { class: "groupe" },
         !installe() && ligne("Installer", "", () => aller("installer", { de: "reglages" })),
         ligne("Partager", "Code QR", () => aller("partager", { de: "reglages" })))),
@@ -1251,6 +1273,8 @@ lireAdresse();
 poserFond();
 dessiner({ nouveau: true });
 if (ecran.nom !== "accueil") history.pushState({ jeu: true }, "");
+chercherALOuverture();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") chercherALOuverture(); });
 addEventListener("hashchange", () => { if (lireAdresse()) aller("recevoir", { paires: ecran.paires }); });
 
 if (!DANS_ANDROID && "serviceWorker" in navigator) {

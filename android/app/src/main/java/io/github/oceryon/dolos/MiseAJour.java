@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
 
 /**
  * Cherche la dernière version publiée sur GitHub et la confie à Android pour l'installer.
- * Rien ne part d'ici sans un appui sur le bouton. Android refuse de lui-même un fichier
+ * On cherche quand le joueur appuie, et à l'ouverture si son réglage le permet ; on ne télécharge que s'il appuie.
+ * Android refuse de lui-même un fichier
  * qui ne porte pas la même signature que l'application installée.
  */
 final class MiseAJour {

@@ -116,7 +116,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 .enseigne .copie { color: var(--rose-vif); }
 .accroche { font-size: 1.25rem; font-weight: 550; margin-top: 1rem; }
 .accueil .rangee { width: min(100%, 52dvh); margin: 0 auto; }
-.accueil .rangee .idole { animation: pose .5s cubic-bezier(.2, 1.4, .4, 1) backwards; transform-box: fill-box; transform-origin: bottom; }
+.accueil.entree .rangee .idole { animation: pose .5s cubic-bezier(.2, 1.4, .4, 1) backwards; transform-box: fill-box; transform-origin: bottom; }
 .accueil .rangee g:nth-child(2) > .idole { animation-delay: .06s; }
 .accueil .rangee g:nth-child(3) > .idole { animation-delay: .12s; }
 .accueil .rangee g:nth-child(4) > .idole { animation-delay: .18s; }
@@ -168,6 +168,8 @@ ol.joueurs li::before { counter-increment: place; content: counter(place); width
 .ligne.danger span { color: #fff; }
 .reglages { gap: 2rem; padding-bottom: var(--sous); }
 .maj { display: grid; gap: .5rem; }
+.mur .maj { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 0 .5rem .25rem; text-align: left; font-weight: 600; line-height: 1.25; }
+.mur .maj button { flex: none; }
 .chiffres { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 .chiffres div { display: flex; flex-direction: column-reverse; }
 .chiffres dd { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }

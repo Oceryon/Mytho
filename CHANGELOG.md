@@ -1,5 +1,11 @@
 # Versions
 
+## 1.3.0
+
+Le 25 décembre 2026.
+
+- L'application Android cherche elle-même une nouvelle version à l'ouverture, une fois par jour au plus, et le dit à l'accueil. Rien ne se télécharge sans votre accord. Le bouton des réglages reste, et cette recherche s'y coupe.
+
 ## 1.2.0
 
 Le 25 décembre 2026.

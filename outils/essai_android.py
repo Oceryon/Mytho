@@ -196,10 +196,7 @@ def descendre_jusqu_a(texte):
     sys.exit(f"Introuvable en faisant défiler : {texte}")
 
 
-adb("uninstall", PAQUET)
-adb("install", sys.argv[2])
-assert version() == "0.9.0", version()
-adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")  # la question posée une fois par Android
+# Le bouton des réglages : la version essayée est plus récente que la dernière publiée
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 toucher("Réglages")
 trouver("La partie")
@@ -207,10 +204,17 @@ photo("6-reglages")
 x, y = descendre_jusqu_a("Chercher une mise à jour")
 photo("7-application")
 adb("shell", "input", "tap", str(x), str(y))
-trouver("est disponible")
+trouver("Mytho est à jour")
+
+# À l'ouverture : la version ancienne découvre toute seule qu'elle est dépassée
+adb("uninstall", PAQUET)
+adb("install", sys.argv[2])
+assert version() == "0.9.0", version()
+adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")  # la question posée une fois par Android
+adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+trouver(" disponible")
 photo("8-disponible")
-x, y = descendre_jusqu_a("Installer la version")
-adb("shell", "input", "tap", str(x), str(y))
+toucher("Installer")
 trouver("update this app")
 photo("9-confirmation")
 m = re.search(r'text="Update"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ecran())
@@ -228,4 +232,4 @@ else:
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver("Nouvelle partie")
 verifier_sante()
-print("Mise à jour faite depuis l'application, de 0.9.0 à", version())
+print("Mise à jour proposée à l'ouverture et faite depuis l'accueil, de 0.9.0 à", version())

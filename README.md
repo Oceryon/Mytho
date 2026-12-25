@@ -18,7 +18,7 @@ Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans c
 
 Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari.
 
-**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. Dans l'application Android, c'est Réglages, puis « Chercher une mise à jour » (à partir de la version 1.2.0).
+**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. L'application Android cherche une nouvelle version à l'ouverture, une fois par jour au plus, et propose de l'installer. On peut aussi le demander, ou couper cette recherche, dans les réglages.
 
 ## Deux façons de jouer
 
@@ -39,7 +39,7 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 - Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.
 - Un écran de réglages : rôles, catégories, minuteur, apparence claire ou sombre, son, vibrations.
 - Un code QR pour passer le jeu à ses voisins de table.
-- Prénoms, mots et points restent dans le téléphone. L'application Android ne se connecte que si l'on appuie sur « Chercher une mise à jour », et seulement à GitHub.
+- Prénoms, mots et points restent dans le téléphone. L'application Android ne se connecte qu'à GitHub, pour chercher une nouvelle version, et l'on peut couper cette recherche.
 
 ## Pourquoi ce nom
 

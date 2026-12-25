@@ -1,7 +1,9 @@
 // Vote secret, palmarès et échange de mots.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { creerPartie, deviner, eliminer, depouiller, inscrire, palmaresVide } from "../app/moteur.js";
+import {
+  aLuiDeParler, connaitre, creerPartie, dejaDit, deviner, eliminer, depouiller, indicesDuJoueur, inscrire, mancheSuivante, noter, ordreDeParole, palmaresVide, tourSuivant,
+} from "../app/moteur.js";
 import { coder, lirePaires, PAIRES_MAX } from "../app/partage.js";
 import { relire } from "../app/memoire.js";
 
@@ -22,7 +24,7 @@ test("le palmarès retient qui gagne, qui ment et qui se fait prendre", () => {
   assert.deepEqual([palmares.citoyens, palmares.imposteurs, palmares.blanc], [1, 0, 0]);
   for (const l of palmares.joueurs) {
     const m = l.nom === menteur;
-    assert.deepEqual(l, { nom: l.nom, parties: 1, gagnees: m ? 0 : 1, mytho: m ? 1 : 0, reussites: 0, demasque: m ? 1 : 0 });
+    assert.deepEqual(l, { nom: l.nom, parties: 1, points: m ? 0 : 2, gagnees: m ? 0 : 1, mytho: m ? 1 : 0, reussites: 0, demasque: m ? 1 : 0 });
   }
   // Le même groupe rejoue, prénoms en majuscules : personne n'est compté deux fois
   let q = partie(noms.map((n) => n.toUpperCase()));
@@ -63,7 +65,7 @@ test("tables et palmarès se relisent, même abîmés", () => {
     palmares: { citoyens: 2, imposteurs: -1, joueurs: [{ nom: "Ana", parties: 2, gagnees: "x" }, {}] },
   }));
   assert.deepEqual([e.vote, e.guide, e.tables], ["secret", true, [{ nom: "Famille", joueurs: ["Ana", "Bob"] }]]);
-  assert.deepEqual(e.palmares, { citoyens: 2, imposteurs: 0, blanc: 0, joueurs: [{ nom: "Ana", parties: 2, gagnees: 0, mytho: 0, reussites: 0, demasque: 0 }] });
+  assert.deepEqual(e.palmares, { citoyens: 2, imposteurs: 0, blanc: 0, joueurs: [{ nom: "Ana", parties: 2, points: 0, gagnees: 0, mytho: 0, reussites: 0, demasque: 0 }] });
   for (const abime of [{ tables: 3, palmares: [] }, { tables: {}, palmares: { joueurs: 4 } }]) {
     const f = relire(JSON.stringify(abime));
     assert.deepEqual([f.tables, f.palmares.joueurs], [[], []]);
@@ -75,4 +77,46 @@ test("le réglage de mise à jour se relit, et une date abîmée fait chercher �
   const e = relire(JSON.stringify({ majAuto: false, majVue: { le: 12, version: "2.0.0" } }));
   assert.deepEqual([e.majAuto, e.majVue], [false, { le: 12, version: "2.0.0" }]);
   assert.deepEqual(relire(JSON.stringify({ majVue: { le: "hier", version: 3 } })).majVue, { le: 0, version: null });
+});
+
+test("les indices se notent par tour, se corrigent, et l'on voit une répétition", () => {
+  let p = partie(["Ana", "Bob", "Cid"]);
+  const [a, b, c] = ordreDeParole(p);
+  assert.equal(aLuiDeParler(p), a);
+  p = noter(p, a, "  Pôle   Sud ");
+  assert.equal(aLuiDeParler(p), b);
+  p = noter(p, a, "Froid");
+  assert.deepEqual(indicesDuJoueur(p, a), ["Froid"]);
+  assert.equal(dejaDit(p, b, "le froid"), a);
+  assert.equal(dejaDit(p, b, "banquise"), undefined);
+  p = noter(noter(p, b, ""), c, "Oiseau");
+  assert.equal(aLuiDeParler(p), undefined);
+  assert.deepEqual(indicesDuJoueur(p, b), []);
+  p = tourSuivant(p);
+  assert.equal(p.tour, 2);
+  assert.equal(aLuiDeParler(p), a);
+  p = noter(p, a, "Marche");
+  assert.deepEqual(indicesDuJoueur(p, a), ["Froid", "Marche"]);
+  p = mancheSuivante(p);
+  assert.deepEqual([p.manche, p.tour, indicesDuJoueur(p, a).length], [2, 1, 2]);
+  // Une partie enregistrée par une version plus ancienne se continue
+  const { indices, tour, ...vieille } = partie(["Ana", "Bob", "Cid"]);
+  assert.deepEqual(indicesDuJoueur(noter(vieille, 0, "Glace"), 0), ["Glace"]);
+});
+
+test("un joueur est connu dès la distribution, et ses points s'ajoutent", () => {
+  let palmares = connaitre(palmaresVide(), ["Ana", "Bob", "Cid"]);
+  palmares = connaitre(palmares, ["ANA", "Dan"]);
+  assert.deepEqual(palmares.joueurs.map((j) => [j.nom, j.parties]), [["Ana", 0], ["Bob", 0], ["Cid", 0], ["Dan", 0]]);
+  let p = partie(["Ana", "Bob", "Cid"]);
+  p = eliminer(p, place(p, "imposteur"));
+  palmares = inscrire(inscrire(palmares, p), p);
+  assert.deepEqual(palmares.joueurs.map((j) => j.parties), [2, 2, 2, 0]);
+  assert.equal(palmares.joueurs.reduce((s, j) => s + j.points, 0), 8);
+});
+
+test("les points d'avant la 1.4.0 sont repris de la table", () => {
+  const e = relire(JSON.stringify({ tours: 2, noter: false, joueurs: [{ nom: "Ana", points: 12 }], palmares: { joueurs: [{ nom: "ana", parties: 3 }, { nom: "Bob", parties: 1, points: 4 }] } }));
+  assert.deepEqual([e.tours, e.noter, e.palmares.joueurs.map((j) => j.points)], [2, false, [12, 4]]);
+  assert.equal(relire('{"tours":9}').tours, 1);
 });

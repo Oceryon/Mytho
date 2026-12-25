@@ -1,6 +1,6 @@
 // Tout reste dans le téléphone : joueurs, réglages, mots ajoutés et partie en cours.
 import { CATEGORIES, MES_MOTS } from "./mots.js";
-import { JOUEURS_MAX, palmaresVide } from "./moteur.js";
+import { JOUEURS_MAX, memeNom, palmaresVide } from "./moteur.js";
 
 const CLE = "dolos.1"; // premier nom du jeu, gardé pour ne pas perdre ce qui est déjà enregistré
 /** Les catégories de la version 1.0.0, qui n'enregistrait pas encore leur liste. */
@@ -15,12 +15,15 @@ const parDefaut = () => ({
   indice: { proches: false, secret: true },
   minuteur: 0, // en minutes, 0 pour aucun
   vote: "main", // "main" (levée) ou "secret" (le téléphone passe)
+  tours: 1, // tours de parole avant chaque vote
+  noter: true, // proposer d'écrire les indices de chacun
   son: true,
   vibrations: true,
   apparence: "auto", // "auto", "clair" ou "sombre"
   categories: CATEGORIES.map((c) => c.id),
   connues: CATEGORIES.map((c) => c.id), // catégories qui existaient au dernier enregistrement
   vues: [], // paires déjà jouées
+  ecartees: [], // paires dont les joueurs ne veulent plus
   mesMots: [], // paires ajoutées : [mot, mot voisin]
   tables: [], // tablées gardées : { nom, joueurs: [prénoms] }
   palmares: palmaresVide(),
@@ -47,6 +50,7 @@ export function relire(brut) {
       .map((j) => ({ nom: j.nom, points: entier(j.points) ? j.points : 0 }));
   if (lu.mode === "secret") e.mode = "secret";
   if (lu.vote === "secret") e.vote = "secret";
+  if ([1, 2, 3].includes(lu.tours)) e.tours = lu.tours;
   if (entier(lu.majVue?.le)) e.majVue = { le: lu.majVue.le, version: texte(lu.majVue.version) ? lu.majVue.version : null };
   if (Array.isArray(lu.tables))
     e.tables = lu.tables.filter((t) => texte(t?.nom) && Array.isArray(t.joueurs))
@@ -55,9 +59,11 @@ export function relire(brut) {
     for (const c of ["citoyens", "imposteurs", "blanc"]) if (entier(lu.palmares[c])) e.palmares[c] = lu.palmares[c];
     const comptes = ["parties", "gagnees", "mytho", "reussites", "demasque"];
     e.palmares.joueurs = lu.palmares.joueurs.filter((j) => texte(j?.nom))
-      .map((j) => ({ nom: j.nom, ...Object.fromEntries(comptes.map((c) => [c, entier(j[c]) ? j[c] : 0])) }));
+      .map((j) => ({ nom: j.nom, ...Object.fromEntries(comptes.map((c) => [c, entier(j[c]) ? j[c] : 0])),
+        // Avant la 1.4.0, les points n'étaient gardés que pour la table : on repart de ceux-là
+        points: entier(j.points) ? j.points : e.joueurs.find((k) => memeNom(k.nom, j.nom))?.points ?? 0 }));
   }
-  for (const c of ["auto", "son", "vibrations", "guide", "majAuto"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  for (const c of ["auto", "son", "vibrations", "guide", "majAuto", "noter"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
   if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
   for (const c of ["imposteurs", "blancs", "minuteur"]) if (entier(lu[c])) e[c] = lu[c];
   for (const m of ["proches", "secret"])
@@ -69,7 +75,7 @@ export function relire(brut) {
     if (connues.every((c) => e.categories.includes(c) || !d.categories.includes(c)))
       e.categories.push(...d.categories.filter((c) => !connues.includes(c)));
   }
-  if (Array.isArray(lu.vues)) e.vues = lu.vues.filter(texte);
+  for (const c of ["vues", "ecartees"]) if (Array.isArray(lu[c])) e[c] = lu[c].filter(texte);
   if (Array.isArray(lu.mesMots))
     e.mesMots = lu.mesMots.filter((p) => Array.isArray(p) && p.length === 2 && p.every(texte));
   if (Array.isArray(lu.partie?.joueurs) && lu.partie.joueurs.length === e.joueurs.length && texte(lu.ecran?.nom)) {

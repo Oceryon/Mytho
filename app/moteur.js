@@ -96,6 +96,8 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
     motImposteur,
     joueurs,
     manche: 1,
+    tour: 1, // tour de parole dans la manche
+    indices: [], // ce que chacun a dit : { manche, tour, i, texte }
     premier: premiers[tirer(premiers.length)],
     dernierElimine: null,
     aDevine: false,
@@ -120,6 +122,28 @@ export function ordreDeParole(partie) {
   return Array.from({ length: n }, (_, k) => (partie.premier + k) % n)
     .filter((i) => !partie.joueurs[i].elimine);
 }
+
+/** Encore un tour de parole avant de voter. */
+export const tourSuivant = (partie) => ({ ...partie, tour: (partie.tour ?? 1) + 1 });
+
+const indicesDe = (partie) => partie.indices ?? []; // une partie commencée avant la version 1.4.0 n'en a pas
+const deCeTour = (partie, i) => (d) => d.i === i && d.manche === partie.manche && d.tour === (partie.tour ?? 1);
+
+/** Retient l'indice d'un joueur pour ce tour ; un second le remplace, un texte vide veut dire « on passe ». */
+export const noter = (partie, i, texte) => ({
+  ...partie,
+  indices: [...indicesDe(partie).filter((d) => !deCeTour(partie, i)(d)),
+    { manche: partie.manche, tour: partie.tour ?? 1, i, texte: texte.trim().replace(/\s+/g, " ").slice(0, 40) }],
+});
+
+export const indicesDuJoueur = (partie, i) => indicesDe(partie).filter((d) => d.i === i && d.texte).map((d) => d.texte);
+
+/** Le premier de la manche qui n'a pas encore été noté à ce tour, ou undefined quand tout le monde a parlé. */
+export const aLuiDeParler = (partie) => ordreDeParole(partie).find((i) => !indicesDe(partie).some(deCeTour(partie, i)));
+
+/** Qui a déjà donné cet indice ? Le règlement interdit de répéter. */
+export const dejaDit = (partie, i, texte) =>
+  indicesDe(partie).find((d) => d.texte && !deCeTour(partie, i)(d) && normaliser(d.texte) === normaliser(texte))?.i;
 
 function verdict(partie) {
   const restants = vivants(partie);
@@ -169,7 +193,7 @@ export function mancheSuivante(partie) {
   const n = partie.joueurs.length;
   let premier = partie.premier;
   do premier = (premier + 1) % n; while (partie.joueurs[premier].elimine);
-  return { ...partie, manche: partie.manche + 1, premier, dernierElimine: null };
+  return { ...partie, manche: partie.manche + 1, tour: 1, premier, dernierElimine: null };
 }
 
 /** Points de la partie, dans l'ordre des joueurs. */
@@ -184,16 +208,25 @@ export function pointsDeLaPartie(partie) {
 
 export const palmaresVide = () => ({ citoyens: 0, imposteurs: 0, blanc: 0, joueurs: [] });
 
+const ligneVide = (nom) => ({ nom, parties: 0, points: 0, gagnees: 0, mytho: 0, reussites: 0, demasque: 0 });
+export const memeNom = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+/** Fait entrer des joueurs dans le palmarès dès leur première distribution, pour les retrouver la fois suivante. */
+export const connaitre = (palmares, noms) => ({
+  ...palmares,
+  joueurs: [...palmares.joueurs, ...noms.filter((n) => !palmares.joueurs.some((j) => memeNom(j.nom, n))).map(ligneVide)],
+});
+
 /** Ajoute une partie finie au palmarès. Un joueur se reconnaît à son prénom, majuscules ignorées. */
 export function inscrire(palmares, partie) {
   const gains = pointsDeLaPartie(partie);
-  const joueurs = palmares.joueurs.map((j) => ({ ...j }));
+  const joueurs = connaitre(palmares, partie.joueurs.map((j) => j.nom)).joueurs.map((j) => ({ ...j }));
   partie.joueurs.forEach((j, i) => {
-    let ligne = joueurs.find((l) => l.nom.toLowerCase() === j.nom.toLowerCase());
-    if (!ligne) joueurs.push(ligne = { nom: j.nom, parties: 0, gagnees: 0, mytho: 0, reussites: 0, demasque: 0 });
+    const ligne = joueurs.find((l) => memeNom(l.nom, j.nom));
     const menteur = j.role !== "citoyen", gagne = gains[i] > 0;
     ligne.nom = j.nom;
     ligne.parties += 1;
+    ligne.points += gains[i];
     ligne.gagnees += gagne;
     ligne.mytho += menteur;
     ligne.reussites += menteur && gagne;

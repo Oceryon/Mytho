@@ -89,13 +89,13 @@ test("le palmarès se remplit à la fin d'une partie, une seule fois", async ({ 
   await bouton(page, "Palmarès").click();
   await expect(page.locator(".chiffres")).toHaveText("partie1aux citoyens1aux menteurs0");
   await expect(page.locator(".titres")).toContainText(imposteur);
-  await expect(page.getByRole("row", { name: new RegExp(imposteur) })).toContainText("Menteur une fois");
+  await expect(page.getByRole("row", { name: new RegExp(imposteur) })).toContainText("0 gagnée, menteur une fois");
   await bouton(page, "Retour").click();
   await expect(page.getByRole("heading", { name: "Les citoyens gagnent" })).toBeVisible();
   await page.reload();
   await bouton(page, "Palmarès").click();
   await expect(page.locator(".chiffres")).toContainText("partie1");
-  await bouton(page, "Effacer le palmarès").click();
+  await page.locator("#effacer-palmares").click();
   await page.locator("#effacer-palmares").click();
   await expect(page.getByText("Il se remplira à la fin de la première partie.")).toBeVisible();
 });
@@ -175,7 +175,7 @@ test("rien ne déborde sur les nouveaux écrans d'un petit téléphone", async (
   await page.evaluate((longs) => localStorage.setItem("dolos.1", JSON.stringify({
     joueurs: longs.map((nom) => ({ nom, points: 0 })), vote: "secret", tables: [{ nom: "Wwwwwwwwwwwwwwwwwwww", joueurs: longs }],
     mesMots: [["Wwwwwwwwwwwwwwwwwwwwwwwwww", "Mmmmmmmmmmmmmmmmmmmmmmmmmm"]],
-    palmares: { citoyens: 120, imposteurs: 34, blanc: 5, joueurs: longs.map((nom) => ({ nom, parties: 159, gagnees: 120, mytho: 40, reussites: 12, demasque: 20 })) },
+    palmares: { citoyens: 120, imposteurs: 34, blanc: 5, joueurs: longs.map((nom) => ({ nom, parties: 159, points: 1234, gagnees: 120, mytho: 40, reussites: 12, demasque: 20 })) },
   })), longs);
   await page.reload();
   await bouton(page, "Palmarès").click();

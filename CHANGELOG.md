@@ -1,5 +1,15 @@
 # Versions
 
+## 1.4.0
+
+Le 25 décembre 2026, après la première vraie partie.
+
+- Mots : 102 paires trop éloignées remplacées, dont « Zèbre / Tapir », qui avait fait arrêter une partie. Les premiers indices d'un mot doivent maintenant convenir à l'autre. 570 paires en tout.
+- Les indices de chacun se notent dans le téléphone, et se relisent au moment du vote et à la fin. Mytho prévient si un indice a déjà été dit. C'est facultatif, et ça se coupe.
+- Une paire ratée s'écarte pour de bon, en cours de partie (« Un souci avec un mot ? ») ou à la fin. Les réglages permettent de la reprendre.
+- Un, deux ou trois tours de parole avant chaque vote.
+- Les joueurs déjà venus se rassoient d'un appui, avec leur nombre de parties et leurs points. Le palmarès compte maintenant les points.
+
 ## 1.3.0
 
 Le 25 décembre 2026.

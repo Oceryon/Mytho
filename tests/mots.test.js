@@ -28,3 +28,9 @@ test("aucune paire en double, aucun mot répété dans une catégorie", () => {
 test("chaque catégorie a de quoi tenir plusieurs soirées", () => {
   for (const { nom, paires } of CATEGORIES) assert.ok(paires.length >= 40, `${nom} : ${paires.length}`);
 });
+
+test("les paires refusées par des joueurs ne reviennent pas", () => {
+  const cles = new Set(CATEGORIES.flatMap((c) => c.paires.map(clePaire)));
+  for (const p of [["Zèbre", "Tapir"], ["Sahara", "Amazonie"], ["Prison", "Caserne"], ["Désert", "Banquise"], ["Grotte", "Terrier"], ["Obélix", "Hulk"]])
+    assert.ok(!cles.has(clePaire(p)), p.join(" / "));
+});

@@ -100,7 +100,7 @@ test("une partie se reprend après fermeture, et l'on revoit un mot oublié", as
   const lus = await lireLesMots(page, NOMS);
   await page.reload();
   await page.getByRole("button", { name: "Reprendre la partie" }).click();
-  await page.getByRole("button", { name: "Mot oublié ou inconnu" }).click();
+  await page.getByRole("button", { name: "Un souci avec un mot ?" }).click();
   await page.getByRole("button", { name: "Chloé" }).click();
   await page.getByRole("button", { name: "Maintiens pour voir" }).hover();
   await page.mouse.down();

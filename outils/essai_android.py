@@ -89,8 +89,8 @@ def viser_la_saisie():
         time.sleep(1)
 
 
-def saisir(nom):
-    """Tape un prénom et ne valide que s'il est arrivé entier : le clavier simulé perd parfois des lettres."""
+def saisir(nom, arrive=lambda nom: champs()[-2:] == [nom, ""]):
+    """Tape un prénom ou un indice et ne valide que s'il est arrivé entier : le clavier simulé perd parfois des lettres."""
     for _ in range(8):
         viser_la_saisie()
         if champs()[-1:] not in ([""], []):
@@ -102,7 +102,7 @@ def saisir(nom):
             continue
         adb("shell", "input", "keyevent", "66")
         for _ in range(10):
-            if champs()[-2:] == [nom, ""]:
+            if arrive(nom):
                 return
             time.sleep(1)
     photo("echec")
@@ -154,6 +154,13 @@ for nom in ("Alice", "Bruno", "Chloe"):
     appui.wait(30)
     toucher("C'est retenu")
 trouver("Passer au vote")
+
+# Un indice se note clavier ouvert, et reste dans la liste
+saisir("Froid", lambda mot: champs()[-1:] == [""] and zone(ecran(), mot))
+photo("4-indice")
+adb("shell", "input", "keyevent", "111")
+time.sleep(1)
+trouver("Passer au vote")
 photo("4-discussion")
 
 # Bouton retour : la discussion ramène à l'accueil, puis l'accueil fait sortir
@@ -166,6 +173,7 @@ adb("shell", "am", "force-stop", PAQUET)
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 toucher("Reprendre la partie")
 trouver("Passer au vote")
+trouver("Froid")
 adb("shell", "input", "keyevent", "4")
 trouver("Reprendre la partie")
 adb("shell", "input", "keyevent", "4")

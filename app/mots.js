@@ -1,6 +1,6 @@
 // Les paires de mots, rangées par catégorie. Une ligne = « mot|mot voisin ».
-// Une bonne paire partage assez de points communs pour que l'imposteur se croie citoyen,
-// et une vraie différence pour qu'on finisse par le démasquer.
+// Une bonne paire : les trois premiers indices qui viennent pour un mot vont aussi à l'autre.
+// Être de la même famille ne suffit pas. « Zèbre|Tapir » (deux animaux) a fait arrêter une partie dès le premier tour.
 
 const brut = {
   table: ["À table", `
@@ -12,24 +12,24 @@ Thé|Café
 Vin|Bière
 Champagne|Cidre
 Raclette|Fondue
-Camembert|Roquefort
+Camembert|Brie
 Lasagnes|Cannellonis
 Pizza|Quiche
-Frites|Chips
+Frites|Potatoes
 Sushi|Maki
-Couscous|Paella
+Couscous|Tajine
 Confiture|Miel
 Nutella|Beurre de cacahuète
 Yaourt|Fromage blanc
 Macaron|Meringue
 Éclair|Religieuse
 Glace|Sorbet
-Soupe|Purée
+Soupe|Bouillon
 Jambon|Bacon
 Saucisson|Chorizo
 Hamburger|Kebab
 Omelette|Œuf au plat
-Ratatouille|Tian
+Ratatouille|Moussaka
 Pomme|Poire
 Citron|Pamplemousse
 Fraise|Framboise
@@ -42,12 +42,12 @@ Limonade|Eau gazeuse
 Huître|Moule
 Crème brûlée|Flan
 Baguette|Pain de mie
-Tiramisu|Forêt-noire
-Popcorn|Barbe à papa`],
+Tiramisu|Panna cotta
+Popcorn|Chips`],
   animaux: ["Animaux", `
-Chien|Loup
-Chat|Lynx
-Cheval|Âne
+Chien|Chat
+Loup|Renard
+Cheval|Poney
 Mouton|Chèvre
 Lapin|Lièvre
 Souris|Rat
@@ -59,23 +59,26 @@ Corbeau|Pie
 Aigle|Faucon
 Hibou|Chouette
 Perroquet|Perruche
-Cygne|Flamant rose
+Flamant rose|Cigogne
 Pingouin|Manchot
 Requin|Orque
 Dauphin|Baleine
 Phoque|Otarie
-Pieuvre|Méduse
+Pieuvre|Calamar
+Méduse|Oursin
 Crabe|Homard
 Grenouille|Crapaud
 Lézard|Caméléon
-Serpent|Ver de terre
+Vipère|Couleuvre
 Tortue|Escargot
-Crocodile|Hippopotame
+Crocodile|Alligator
+Hippopotame|Rhinocéros
 Lion|Tigre
 Guépard|Panthère
-Girafe|Autruche
-Zèbre|Tapir
-Chameau|Lama
+Autruche|Émeu
+Zèbre|Girafe
+Chameau|Dromadaire
+Lama|Alpaga
 Kangourou|Koala
 Gorille|Chimpanzé
 Panda|Ours polaire
@@ -84,7 +87,8 @@ Papillon|Libellule
 Moustique|Mouche
 Fourmi|Termite
 Hérisson|Porc-épic
-Écureuil|Castor`],
+Écureuil|Marmotte
+Castor|Loutre`],
   maison: ["À la maison", `
 Canapé|Fauteuil
 Chaise|Tabouret
@@ -94,8 +98,8 @@ Oreiller|Coussin
 Douche|Baignoire
 Savon|Shampoing
 Serviette|Peignoir
-Brosse à dents|Fil dentaire
-Miroir|Fenêtre
+Brosse à dents|Dentifrice
+Fenêtre|Baie vitrée
 Rideau|Volet
 Tapis|Moquette
 Balai|Aspirateur
@@ -107,31 +111,31 @@ Casserole|Poêle
 Fourchette|Cuillère
 Assiette|Bol
 Verre|Tasse
-Bougie|Lampe de poche
+Bougie|Lanterne
 Marteau|Tournevis
 Vis|Clou
 Échelle|Escabeau
 Escalier|Ascenseur
 Cave|Grenier
 Balcon|Terrasse
-Cheminée|Radiateur
+Cheminée|Poêle à bois
 Ventilateur|Climatisation
 Réveil|Horloge
 Télévision|Ordinateur
 Télécommande|Manette de jeu
-Clé|Cadenas
+Cadenas|Serrure
 Sonnette|Interphone
 Poubelle|Corbeille
 Armoire|Commode
-Fer à repasser|Sèche-cheveux
+Sèche-cheveux|Fer à lisser
 Aiguille|Épingle
 Tire-bouchon|Décapsuleur`],
   lieux: ["Lieux", `
 Plage|Piscine
-Mer|Lac
+Mer|Océan
 Montagne|Colline
 Forêt|Jungle
-Désert|Banquise
+Désert|Savane
 Île|Presqu'île
 Paris|Londres
 Rome|Athènes
@@ -148,9 +152,9 @@ Restaurant|Cantine
 Boulangerie|Pâtisserie
 Supermarché|Marché
 Cinéma|Théâtre
-Musée|Bibliothèque
+Musée|Galerie d'art
 École|Université
-Hôpital|Pharmacie
+Hôpital|Clinique
 Gare|Aéroport
 Métro|Tramway
 Parking|Garage
@@ -158,26 +162,26 @@ Autoroute|Périphérique
 Pont|Tunnel
 Église|Cathédrale
 Château|Manoir
-Prison|Caserne
+Prison|Commissariat
 Cimetière|Catacombes
-Zoo|Cirque
+Zoo|Aquarium
 Parc d'attractions|Fête foraine
-Casino|Salle d'arcade
+Casino|Hippodrome
 Mairie|Préfecture
 Ferme|Écurie
-Phare|Moulin
-Grotte|Terrier`],
+Moulin|Éolienne
+Grotte|Mine`],
   metiers: ["Métiers", `
 Médecin|Infirmier
 Dentiste|Orthodontiste
-Chirurgien|Boucher
+Chirurgien|Anesthésiste
 Pharmacien|Chimiste
-Vétérinaire|Éleveur
+Vétérinaire|Toiletteur
 Avocat|Juge
 Policier|Gendarme
 Pompier|Secouriste
 Détective|Espion
-Militaire|Garde du corps
+Garde du corps|Vigile
 Professeur|Éducateur
 Directeur d'école|Surveillant
 Boulanger|Pâtissier
@@ -186,19 +190,19 @@ Coiffeur|Barbier
 Fleuriste|Jardinier
 Facteur|Livreur
 Chauffeur de taxi|Conducteur de bus
-Pilote d'avion|Astronaute
+Pilote d'avion|Steward
 Marin|Pêcheur
 Maçon|Carreleur
 Plombier|Électricien
-Menuisier|Bûcheron
-Mécanicien|Chauffagiste
+Menuisier|Ébéniste
+Mécanicien|Carrossier
 Architecte|Décorateur
 Peintre|Sculpteur
 Photographe|Cameraman
-Journaliste|Romancier
-Acteur|Mannequin
+Journaliste|Présentateur
+Acteur|Humoriste
 Chanteur|Musicien
-Danseur|Acrobate
+Danseur|Patineur
 Clown|Magicien
 Banquier|Comptable
 Vendeur|Caissier
@@ -212,9 +216,9 @@ Horloger|Bijoutier`],
 Football|Rugby
 Tennis|Badminton
 Basket|Handball
-Volley|Balle au prisonnier
-Ping-pong|Baby-foot
-Golf|Croquet
+Squash|Padel
+Baby-foot|Flipper
+Golf|Minigolf
 Pétanque|Bowling
 Natation|Plongée
 Surf|Planche à voile
@@ -250,24 +254,24 @@ Karaoké|Chorale
 Jeu vidéo|Jeu de société
 Jardinage|Bricolage`],
   culture: ["Culture et fiction", `
-Harry Potter|Gandalf
+Gandalf|Dumbledore
 Dark Vador|Voldemort
 Batman|Zorro
 Superman|Spider-Man
-James Bond|Sherlock Holmes
+James Bond|OSS 117
 Indiana Jones|Lara Croft
 Astérix|Lucky Luke
 Tintin|Spirou
-Obélix|Hulk
+Hulk|Shrek
 Les Schtroumpfs|Les Minions
 Mario|Sonic
-Pikachu|Totoro
+Pikachu|Salamèche
 Mickey|Bugs Bunny
-Shrek|La Bête
+La Bête|Quasimodo
 Blanche-Neige|Cendrillon
 La Belle au bois dormant|Raiponce
 Peter Pan|Le Petit Prince
-Pinocchio|Buzz l'Éclair
+Buzz l'Éclair|Woody
 Le Petit Chaperon rouge|Boucle d'or
 Robin des Bois|D'Artagnan
 Vampire|Loup-garou
@@ -278,7 +282,7 @@ Licorne|Pégase
 Sirène|Triton
 Zeus|Poséidon
 Hercule|Achille
-Ulysse|Christophe Colomb
+Christophe Colomb|Marco Polo
 Napoléon|Jules César
 Louis XIV|Louis XVI
 Cléopâtre|Néfertiti
@@ -288,54 +292,55 @@ Victor Hugo|Émile Zola
 Mozart|Beethoven
 Picasso|Dalí
 La Joconde|La Vénus de Milo
-Titanic|Avatar
+Van Gogh|Monet
 Star Wars|Star Trek`],
   nature: ["Nature et sciences", `
 Soleil|Lune
 Étoile|Planète
 Mars|Jupiter
 Comète|Astéroïde
-Fusée|Satellite
+Fusée|Navette spatiale
 Pluie|Neige
 Orage|Tempête
-Éclair|Feu d'artifice
-Brouillard|Fumée
+Éclair|Tonnerre
+Brouillard|Nuage
 Arc-en-ciel|Aurore boréale
 Vent|Courant d'air
-Tornade|Tourbillon
+Tornade|Cyclone
 Volcan|Geyser
-Séisme|Avalanche
-Rivière|Canal
+Séisme|Tsunami
+Rivière|Ruisseau
 Cascade|Fontaine
 Vague|Marée
 Sable|Gravier
 Rocher|Caillou
-Diamant|Cristal
-Or|Bronze
+Diamant|Rubis
+Or|Argent
 Rose|Tulipe
 Marguerite|Tournesol
-Muguet|Lavande
+Muguet|Jonquille
 Chêne|Érable
-Sapin|Cactus
-Herbe|Mousse
+Sapin|Cyprès
+Cactus|Aloe vera
+Herbe|Foin
 Champignon|Truffe
-Trèfle|Ortie
+Ortie|Ronce
 Racine|Branche
 Printemps|Automne
 Aube|Crépuscule
-Cœur|Cerveau
+Cœur|Poumon
 Main|Pied
 Genou|Coude
 Squelette|Momie
 Microscope|Télescope
-Aimant|Boussole
-Robot|Drone
-Électricité|Magnétisme`],
+Boussole|GPS
+Drone|Avion télécommandé
+Panneau solaire|Éolienne`],
   quotidien: ["Vie de tous les jours", `
 Mariage|Fiançailles
 Anniversaire|Baptême
 Vacances|Week-end
-Lundi|Dimanche
+Samedi|Dimanche
 Sieste|Grasse matinée
 Rêve|Cauchemar
 Rire|Sourire
@@ -355,22 +360,23 @@ Démission|Licenciement
 Grève|Manifestation
 Élection|Sondage
 Courriel|Lettre
-SMS|Carte postale
+SMS|Message vocal
 Mot de passe|Code secret
-Selfie|Photo de classe
+Selfie|Photo d'identité
 Rumeur|Secret
 Mensonge|Blague
-Premier rendez-vous|Rupture
+Premier rendez-vous|Premier baiser
+Rupture|Divorce
 Belle-mère|Grand-mère
 Voisin|Colocataire
 Jumeau|Sosie
-Déménagement|Ménage
+Déménagement|Travaux
 Pique-nique|Barbecue
 Apéro|Goûter
 Gueule de bois|Mal de mer
 Tatouage|Piercing
 Moustache|Barbe
-Perruque|Casquette
+Perruque|Extensions
 Coup de soleil|Bronzage`],
   objets: ["Vêtements et objets", `
 Pantalon|Short
@@ -378,18 +384,19 @@ Jupe|Robe
 Chemise|T-shirt
 Pull|Gilet
 Manteau|Imperméable
-Écharpe|Cravate
+Écharpe|Foulard
+Cravate|Nœud papillon
 Gants|Moufles
 Chaussettes|Collants
-Baskets|Chaussons
-Bottes|Sandales
+Baskets|Mocassins
+Sandales|Tongs
 Chapeau|Bonnet
-Casque|Couronne
+Couronne|Diadème
 Ceinture|Bretelles
-Lunettes|Jumelles
+Lunettes|Lentilles
 Montre|Bracelet
 Collier|Boucles d'oreilles
-Bague|Médaille
+Bague|Broche
 Sac à dos|Valise
 Sac à main|Portefeuille
 Parapluie|Parasol
@@ -401,32 +408,32 @@ Dictionnaire|Encyclopédie
 Ciseaux|Couteau
 Colle|Ruban adhésif
 Règle|Équerre
-Calculatrice|Clavier
+Clavier|Souris
 Téléphone|Talkie-walkie
 Appareil photo|Caméra
-Micro|Haut-parleur
+Micro|Mégaphone
 Écouteurs|Bouchons d'oreilles
-Pile|Prise électrique
+Pile|Batterie
 Briquet|Allumettes
 Parfum|Déodorant
 Rouge à lèvres|Vernis à ongles
 Peigne|Brosse à cheveux
 Corde|Ficelle
-Ballon|Bulle de savon`],
+Ballon de baudruche|Bulle de savon`],
   fetes: ["Fêtes et traditions", `
 Noël|Nouvel An
-Pâques|Chandeleur
+Épiphanie|Chandeleur
 Halloween|Carnaval
 Saint-Valentin|Fête des mères
 Fête nationale|Fête de la musique
 Bûche de Noël|Galette des rois
 Sapin de Noël|Crèche
 Guirlande|Boule de Noël
-Cadeau|Enveloppe
+Cadeau|Colis
 Chocolats de Pâques|Calendrier de l'avent
 Poisson d'avril|Canular
 Muguet du 1er mai|Bouquet de mariée
-Pétard|Cotillon
+Pétard|Feu d'artifice
 Confettis|Serpentins
 Piñata|Chasse au trésor
 Bal masqué|Soirée pyjama
@@ -434,7 +441,7 @@ Discothèque|Concert
 Fête foraine|Cirque
 Grande roue|Montagnes russes
 Manège|Autos tamponneuses
-Pomme d'amour|Churros
+Pomme d'amour|Barbe à papa
 Kermesse|Brocante
 Défilé|Procession
 Majorette|Pom-pom girl
@@ -460,18 +467,18 @@ Marseille|Nice
 Lyon|Bordeaux
 Strasbourg|Lille
 La Réunion|La Guadeloupe
-Alsace|Savoie
+Alsace|Lorraine
 Moulin Rouge|Opéra Garnier
 Notre-Dame de Paris|Sacré-Cœur
 Louvre|Château de Versailles
 Mont Blanc|Everest
 Mont-Saint-Michel|Carcassonne
 Seine|Loire
-Statue de la Liberté|Big Ben
+Statue de la Liberté|Christ Rédempteur
 Colisée|Tour de Pise
 Pyramides|Sphinx
 Grande Muraille|Mur de Berlin
-Taj Mahal|Alhambra
+Pompéi|Acropole
 New York|Los Angeles
 Istanbul|Le Caire
 Venise|Amsterdam
@@ -493,10 +500,11 @@ Maroc|Tunisie
 Égypte|Jordanie
 Australie|Nouvelle-Zélande
 Islande|Groenland
-Sahara|Amazonie
+Sahara|Vallée de la Mort
 Pôle Nord|Pôle Sud`],
   ecrans: ["Écrans et musique", `
-Netflix|YouTube
+Netflix|Disney+
+YouTube|Twitch
 Instagram|TikTok
 Facebook|LinkedIn
 WhatsApp|Messenger
@@ -514,10 +522,10 @@ Koh-Lanta|Fort Boyard
 The Voice|Star Academy
 Top Chef|Le Meilleur Pâtissier
 Friends|The Big Bang Theory
-Kaamelott|Monty Python
+Kaamelott|Caméra Café
 Game of Thrones|Le Seigneur des anneaux
 Jurassic Park|King Kong
-Les Dents de la mer|Le Grand Bleu
+Taxi|Fast and Furious
 Matrix|Terminator
 Retour vers le futur|Doctor Who
 La Reine des neiges|Vaiana
@@ -542,9 +550,9 @@ Podcast|Radio`],
 Chaton|Chiot
 Vache|Taureau
 Cochon|Sanglier
-Coccinelle|Araignée
+Coccinelle|Papillon
 Poussin|Caneton
-Banane|Ananas
+Banane|Mangue
 Carotte|Radis
 Bonbon|Sucette
 Chocolat chaud|Lait
@@ -559,7 +567,7 @@ Voiture|Camion
 Bus|Train
 Avion|Hélicoptère
 Bateau|Sous-marin
-Tracteur|Grue
+Tracteur|Pelleteuse
 Cabane|Tente
 Bonhomme de neige|Épouvantail
 Père Noël|Saint Nicolas
@@ -568,12 +576,12 @@ Roi|Prince
 Pirate|Viking
 Chevalier|Cow-boy
 Monstre|Ogre
-Déguisement|Pyjama
-Récréation|Mercredi
+Déguisement|Maquillage
+Récréation|Cantine
 Maîtresse|Baby-sitter
 Cartable|Trousse
 Craie|Feutre
-Nuage|Coton
+Docteur|Dentiste
 Nez|Oreille
 Papa|Papi
 Comptine|Berceuse

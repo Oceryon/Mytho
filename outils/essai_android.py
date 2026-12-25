@@ -53,6 +53,8 @@ def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+# Le téléphone simulé est lent : ses propres logiciels affichent parfois « ne répond pas » par-dessus le jeu
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("install", "-r", sys.argv[1])
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver("Nouvelle partie", 90)

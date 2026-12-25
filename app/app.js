@@ -1,7 +1,7 @@
 import * as moteur from "./moteur.js";
 import { CATEGORIES, MES_MOTS, nomCategorie } from "./mots.js";
 import { charger, enregistrer, toutEffacer } from "./memoire.js";
-import { codeQR, rangee } from "./dessins.js";
+import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
 export const VERSION = "1.1.0";
 const SOURCES = "https://github.com/Oceryon/Dolos";
@@ -45,12 +45,7 @@ const pluriel = (n, un, plusieurs = un + "s") => `${n} ${n > 1 ? plusieurs : un}
 const de = (nom) => (/^[aeiouyhàâéèêëîïôöùûü]/i.test(nom) ? "d'" : "de ") + nom;
 
 /** Un grand mot remplit la largeur sans jamais être coupé : on mesure son plus long morceau. */
-const mesure = document.createElement("canvas").getContext("2d");
-function grandMot(texte, classe) {
-  mesure.font = "800 100px Bricolage, system-ui, sans-serif";
-  const largeur = Math.max(...texte.split(" ").map((m) => mesure.measureText(m).width)) / 100;
-  return h("span", { class: classe, style: `--largeur:${(largeur * 1.02).toFixed(3)}` }, texte);
-}
+const grandMot = (texte, classe) => h("span", { class: classe, style: `--largeur:${largeur(texte)}` }, texte);
 
 const ECRANS = {
   accueil, preparation, distribution, discussion, oubli, vote, revelation, fin, regles, mesMots, installer, partager, reglages,
@@ -433,6 +428,7 @@ function voirMot(i, fait) {
       ? [h("small", {}, "Ton mot"), grandMot(mot, "mot")]
       : [h("small", {}, "Tu n'as pas de mot"), grandMot(nomRole("blanc", p.mode), "mot"),
         h("p", {}, indice ? `La catégorie : ${nomCategorie(indice).toLowerCase()}.` : "Écoute, improvise, et devine le mot des autres.")]));
+    tenir(zone);
     vibrer(15);
   };
   const cacher = () => {

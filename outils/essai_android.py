@@ -40,7 +40,7 @@ def ecarter_alerte(xml):
     """Le téléphone simulé est lent : ses propres logiciels se figent parfois par-dessus le jeu."""
     m = re.search(r"text=\"([^\"]*) (?:isn't responding|keeps stopping)\"", xml)
     if not m:
-        return
+        return False
     if "Dolos" in m[1]:
         photo("plantage")
         sys.exit(f"L'application est en panne : {m[0]}")
@@ -48,6 +48,8 @@ def ecarter_alerte(xml):
     bouton = zone(xml, "Wait") or zone(xml, "Close app")
     if bouton:
         adb("shell", "input", "tap", *map(str, bouton))
+    time.sleep(2)
+    return True
 
 
 def trouver(texte, delai=60):
@@ -76,20 +78,33 @@ def champs():
     return re.findall(r'<node[^>]*? text="([^"]*)"[^>]*? class="android.widget.EditText"', ecran())
 
 
+def viser_la_saisie():
+    """Écarte ce qui masque le jeu, puis touche le champ où l'on tape : le dernier de l'écran."""
+    while ecarter_alerte(xml := ecran()):
+        pass
+    zones = re.findall(r'class="android.widget.EditText"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if zones:
+        x1, y1, x2, y2 = map(int, zones[-1])
+        adb("shell", "input", "tap", str(x2 - 40), str((y1 + y2) // 2))
+        time.sleep(1)
+
+
 def saisir(nom):
     """Tape un prénom et ne valide que s'il est arrivé entier : le clavier simulé perd parfois des lettres."""
-    for _ in range(4):
+    for _ in range(8):
+        viser_la_saisie()
+        if champs()[-1:] not in ([""], []):
+            adb("shell", "input", "keyevent", "123", *["67"] * 20)  # fin du champ, puis tout effacer
+            time.sleep(1)
         adb("shell", "input", "text", nom)
         time.sleep(1.5)
-        if champs()[-1:] == [nom]:
-            adb("shell", "input", "keyevent", "66")
-            for _ in range(10):
-                if champs()[-2:] == [nom, ""]:
-                    return
-                time.sleep(1)
-            break
-        adb("shell", "input", "keyevent", "123", *["67"] * 20)  # fin du champ, puis tout effacer
-        time.sleep(1.5)
+        if champs()[-1:] != [nom]:
+            continue
+        adb("shell", "input", "keyevent", "66")
+        for _ in range(10):
+            if champs()[-2:] == [nom, ""]:
+                return
+            time.sleep(1)
     photo("echec")
     sys.exit(f"Impossible de saisir {nom}")
 
@@ -98,6 +113,7 @@ def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+time.sleep(20)  # le téléphone simulé finit de démarrer
 photo("0-telephone")  # avant le jeu, pour distinguer ses défauts de ceux du téléphone simulé
 adb("install", "-r", sys.argv[1])
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")

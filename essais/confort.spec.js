@@ -128,21 +128,32 @@ test("chercher une mise à jour depuis le navigateur", async ({ page, context })
   await expect(page.getByText("Impossible de vérifier")).toBeVisible();
 });
 
-test("téléphone couché ou gros caractères : le mot n'est jamais caché", async ({ page }) => {
+test("téléphone couché ou gros caractères : aucun mot n'est caché ni coupé", async ({ page }) => {
+  const { CATEGORIES } = await import("../app/mots.js");
+  const mots = [...CATEGORIES.flatMap((c) => c.paires.flat()), "La Belle au bois dormant", "Anticonstitutionnellement", ""];
   await preparer(page, noms);
   await page.getByRole("button", { name: "Distribuer les mots" }).click();
-  for (const [width, height, taille] of [[844, 390, 100], [667, 375, 100], [360, 740, 150], [320, 568, 100], [320, 568, 130]]) {
+  for (const [width, height, taille] of [[390, 844, 100], [844, 390, 100], [667, 375, 100], [360, 740, 150], [320, 568, 100], [320, 568, 130]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; scrollTo(0, 0); }, taille);
     const b = await page.locator(".pave").boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
-    const libre = await page.locator(".carte .mot").evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      const coins = [[r.left + 2, r.top + 2], [r.right - 2, r.bottom - 2], [r.left + 2, r.bottom - 2]];
-      return coins.every(([x, y]) => document.elementsFromPoint(x, y)[0]?.closest(".fenetre"));
-    });
-    expect(libre, `${width} x ${height}, texte à ${taille} %`).toBe(true);
+    // Chaque mot du jeu prend la place de celui qui est affiché ; le vide, c'est l'écran de l'imposteur sans mot
+    const caches = await page.locator(".carte").evaluate(async (carte, mots) => {
+      const { largeur, tenir } = await import("/dessins.js");
+      const contenu = (mot) => (mot
+        ? `<small>Ton mot</small><span class="mot"></span>`
+        : `<small>Tu n'as pas de mot</small><span class="mot"></span><p>La catégorie : vêtements et objets.</p>`);
+      return mots.filter((mot) => {
+        carte.innerHTML = contenu(mot);
+        const el = carte.querySelector(".mot");
+        el.textContent = mot || "Imposteur";
+        el.style.setProperty("--largeur", largeur(el.textContent));
+        return !tenir(carte);
+      });
+    }, mots);
+    expect(caches, `${width} x ${height}, texte à ${taille} %`).toEqual([]);
     await page.mouse.up();
   }
 });

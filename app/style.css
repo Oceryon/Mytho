@@ -229,7 +229,7 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 }
 .carte { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .5rem; text-align: center; padding: 2rem 2.25rem 1rem; }
 .carte small { font-size: 1rem; font-weight: 550; color: #4c5986; }
-.carte .mot { font-size: min(3.75rem, calc((100cqw - 4.5rem) / var(--largeur))); }
+.carte .mot { font-size: calc(min(3.75rem, (100cqw - 4.5rem) / var(--largeur)) * var(--tenir, 1)); }
 .volet {
   position: absolute; inset-block: 0; width: 50.2%; transition: transform .24s cubic-bezier(.3, .9, .4, 1);
   background: repeating-linear-gradient(rgb(255 255 255 / .16) 0 3px, transparent 3px 18px) content-box, var(--bleu-volet);
@@ -259,8 +259,8 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 
 @container (max-height: 12rem) {
   .carte { padding: .5rem 1.5rem; gap: .125rem; }
-  .carte p { font-size: .875rem; line-height: 1.25; }
-  .carte .mot { font-size: min(2.5rem, calc((100cqw - 3rem) / var(--largeur))); }
+  .carte small, .carte p { font-size: calc(.9375rem * max(.75, var(--tenir, 1))); line-height: 1.2; }
+  .carte .mot { font-size: calc(min(2.5rem, (100cqw - 3rem) / var(--largeur)) * var(--tenir, 1)); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   /* Téléphone couché : le nom et les boutons à gauche, la fenêtre à droite */

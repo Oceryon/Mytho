@@ -72,7 +72,7 @@ Corbeau|Pie
 Aigle|Faucon
 Hibou|Chouette
 Perroquet|Perruche
-Flamant rose|Cigogne
+Cigogne|Héron
 Pingouin|Manchot
 Requin|Orque
 Dauphin|Baleine
@@ -94,7 +94,7 @@ Chameau|Dromadaire
 Lama|Alpaga
 Kangourou|Koala
 Gorille|Chimpanzé
-Panda|Ours polaire
+Grizzly|Ours polaire
 Abeille|Guêpe
 Papillon|Libellule
 Moustique|Mouche
@@ -323,13 +323,14 @@ Batman|Zorro
 Superman|Spider-Man
 James Bond|OSS 117
 Indiana Jones|Lara Croft
-Astérix|Lucky Luke
+Astérix|Vercingétorix
 Tintin|Spirou
 Hulk|Shrek
-Les Schtroumpfs|Les Minions
+Les Minions|Les Lapins Crétins
 Mario|Sonic
 Pikachu|Salamèche
-Mickey|Bugs Bunny
+Mickey|Jerry
+Bugs Bunny|Roger Rabbit
 La Bête|Quasimodo
 Blanche-Neige|Cendrillon
 La Belle au bois dormant|Raiponce
@@ -341,7 +342,7 @@ D'Artagnan|Cyrano de Bergerac
 Vampire|Loup-garou
 Fantôme|Zombie
 Sorcière|Fée
-Dragon|Dinosaure
+Dragon|Phénix
 Licorne|Pégase
 Sirène|Triton
 Zeus|Poséidon
@@ -484,13 +485,13 @@ Manteau|Imperméable
 Cravate|Nœud papillon
 Gants|Moufles
 Chaussettes|Collants
-Baskets|Mocassins
+Baskets|Crampons
 Sandales|Tongs
 Chapeau|Bonnet
 Couronne|Diadème
 Ceinture|Bretelles
 Lunettes|Lentilles
-Montre|Bracelet
+Montre|Chronomètre
 Collier|Boucles d'oreilles
 Bague|Broche
 Sac à dos|Valise
@@ -689,9 +690,9 @@ Columbo|Navarro`],
 Chaton|Chiot
 Vache|Taureau
 Cochon|Sanglier
-Coccinelle|Papillon
+Coccinelle|Scarabée
 Poussin|Caneton
-Banane|Mangue
+Banane|Ananas
 Petits pois|Haricots verts
 Bonbon|Sucette
 Chocolat chaud|Lait
@@ -716,7 +717,7 @@ Pirate|Viking
 Chevalier|Cow-boy
 Monstre|Ogre
 Déguisement|Maquillage
-Récréation|Cantine
+Récréation|Vacances
 Maîtresse|Baby-sitter
 Cartable|Trousse
 Craie|Feutre

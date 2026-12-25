@@ -13,7 +13,9 @@ for (const apparence of ["clair", "sombre"]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.evaluate((e) => localStorage.setItem("dolos.1", JSON.stringify(e)), {
-      apparence, guide: true, joueurs: noms.map((nom, i) => ({ nom, points: i * 2 })), mesMots: [["Chat", "Chien"]], ecartees: ["Zèbre|Tapir"],
+      apparence, guide: true, joueurs: noms.map((nom, i) => ({ nom, points: i * 2 })), mesMots: [["Loup", "Coyote"]], ecartees: ["Chat|Chien", "Loup|Renard"], remplacements: { "Loup|Renard": ["Loup", "Coyote"] }, vues: ["Cheval|Poney"],
+      carnet: [{ le: 1e12, mode: "proches", mots: ["Lapin", "Lièvre"], gagnants: "citoyens", manches: 1, seul: null, menteurs: ["Alice"] },
+        { le: 1e12, mode: "secret", mots: ["Vin", "Bière"], gagnants: "blanc", manches: 2, seul: "Bruno", menteurs: ["Bruno", "Emma"] }],
       tables: [{ nom: "Famille", joueurs: noms }], parole: 30, minuteur: 3, averti: true,
       palmares: { citoyens: 3, imposteurs: 1, joueurs: [...noms, "Farid"].map((n, i) => joueur(n, i * 2)) },
       soiree: { citoyens: 3, imposteurs: 1, depuis: 1e12, derniere: 1e12, joueurs: noms.map((n, i) => joueur(n, i * 2)) }, ...plus,
@@ -37,6 +39,9 @@ for (const apparence of ["clair", "sombre"]) {
     await page.getByRole("button", { name: /^La soirée/ }).click();
     await voir("soirée");
     await bouton(page, "Retour").click();
+    await page.getByRole("button", { name: /^Le carnet/ }).click();
+    await voir("carnet");
+    await bouton(page, "Retour").click();
     await bouton(page, "Emma").click();
     await voir("fiche");
     await menu(page, "Réglages");
@@ -46,6 +51,7 @@ for (const apparence of ["clair", "sombre"]) {
       await menu(page, "Réglages");
       await page.getByRole("button", { name: nom }).click();
       if (String(nom).includes("paires")) for (const s of (await page.locator("summary").all()).slice(0, 2)) await s.click();
+      if (String(nom).includes("paires")) await page.getByRole("button", { name: /^Une meilleure idée/ }).first().click();
       await voir(String(nom));
     }
     expect(defauts).toEqual([]);

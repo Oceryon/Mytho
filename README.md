@@ -18,7 +18,7 @@ Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans c
 
 Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari.
 
-**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. L'application Android cherche une nouvelle version à l'ouverture, une fois par jour au plus, et propose de l'installer. On peut aussi le demander, ou couper cette recherche, dans les réglages.
+**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. L'application Android cherche une nouvelle version chaque fois qu'on ouvre le jeu, et propose de l'installer. On peut aussi le demander, ou couper cette recherche, dans les réglages.
 
 ## Deux façons de jouer
 
@@ -29,7 +29,7 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Ce qu'il y a dedans
 
-- 716 paires de mots en quatorze catégories, dont une pour les petits. Un écran les montre toutes, pour trier. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
+- 717 paires de mots en quatorze catégories, dont une pour les petits. Un écran les montre toutes, avec celles qui se sont révélées trop faciles, pour trier ou proposer mieux. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
 - « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien. L'application Android les reçoit aussi d'un message partagé vers elle.
 - Vote à main levée, ou secret : le téléphone passe et compte les voix.
 - Quelqu'un doit partir ? La partie continue sans lui.
@@ -38,7 +38,7 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 - Le récit de la partie à la fin : qui a dit quoi, et qui est sorti. Et le podium de la soirée, à envoyer aux joueurs.
 - Une partie d'essai pour apprendre en une minute.
 - Un, deux ou trois tours de parole avant le vote, et les indices de chacun notés pour les relire en votant.
-- Joueurs déjà venus, avec leurs parties et leurs points, tables gardées, et un palmarès qui dure d'une soirée à l'autre. Une sauvegarde les emporte sur un autre téléphone.
+- Joueurs déjà venus, avec leurs parties et leurs points, tables gardées avec leurs réglages, un palmarès qui dure d'une soirée à l'autre et le carnet des parties. Une sauvegarde les emporte sur un autre téléphone.
 - Le mot ne s'affiche que tant qu'on appuie : personne ne le lit en passant le téléphone.
 - Répartition des rôles conseillée selon le nombre de joueurs, et modifiable.
 - Minuteur de discussion, temps de parole par joueur, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.

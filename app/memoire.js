@@ -9,6 +9,12 @@ const PREMIERES = ["table", "animaux", "maison", "lieux", "metiers", "loisirs", 
 /** Les scores depuis la dernière remise à zéro : un palmarès, avec les dates de sa première et de sa dernière partie. */
 export const soireeVide = () => ({ ...palmaresVide(), depuis: 0, derniere: 0 });
 
+/** Ce qu'une table gardée retient en plus de ses joueurs. */
+const REGLAGES = ["mode", "auto", "imposteurs", "blancs", "indice", "averti", "juge", "vengeur", "minuteur", "parole", "tours", "noter", "vote", "courte", "categories", "connues"];
+export const reglagesDe = (etat) => structuredClone(Object.fromEntries(REGLAGES.map((c) => [c, etat[c]])));
+
+export const PARTIES_GARDEES = 100;
+
 const parDefaut = () => ({
   joueurs: [], // { nom, points }, dans l'ordre de la table
   mode: "proches", // "proches" ou "secret"
@@ -33,12 +39,13 @@ const parDefaut = () => ({
   vues: [], // paires déjà jouées
   ecartees: [], // paires dont les joueurs ne veulent plus
   mesMots: [], // paires ajoutées : [mot, mot voisin]
-  tables: [], // tablées gardées : { nom, joueurs: [prénoms] }
+  remplacements: {}, // paire écartée -> la paire proposée à sa place, qui est aussi dans mesMots
+  carnet: [], // parties finies, la dernière d'abord : { le, mode, mots: [citoyens, imposteurs], gagnants, seul, menteurs, manches }
+  tables: [], // tablées gardées : { nom, joueurs: [prénoms], reglages }
   palmares: palmaresVide(),
   soiree: soireeVide(),
   ouvreur: null, // prénom de celui qui a parlé le premier à la dernière partie
   majAuto: true, // application Android : chercher une nouvelle version à l'ouverture
-  majVue: { le: 0, version: null }, // dernière recherche réussie, et la version qui attend
   guide: false, // la partie d'essai a été faite
   nouveautes: null, // dernière version dont on a vu les nouveautés
   partie: null,
@@ -72,10 +79,16 @@ export function relire(brut) {
   if (lu.mode === "secret") e.mode = "secret";
   if (lu.vote === "secret") e.vote = "secret";
   if ([1, 2, 3].includes(lu.tours)) e.tours = lu.tours;
-  if (entier(lu.majVue?.le)) e.majVue = { le: lu.majVue.le, version: texte(lu.majVue.version) ? lu.majVue.version : null };
   if (Array.isArray(lu.tables))
     e.tables = lu.tables.filter((t) => texte(t?.nom) && Array.isArray(t.joueurs))
-      .map((t) => ({ nom: t.nom, joueurs: t.joueurs.filter(texte).slice(0, JOUEURS_MAX) }));
+      .map((t) => ({ nom: t.nom, joueurs: t.joueurs.filter(texte).slice(0, JOUEURS_MAX),
+        // Les réglages d'une table se relisent comme ceux du jeu
+        ...(t.reglages && typeof t.reglages === "object" && { reglages: reglagesDe(relire(JSON.stringify({ ...t.reglages, tables: [] }))) }) }));
+  if (Array.isArray(lu.carnet))
+    e.carnet = lu.carnet.filter((p) => entier(p?.le) && entier(p.manches) && ["citoyens", "imposteurs", "blanc"].includes(p.gagnants) && (p.gagnants !== "blanc" || texte(p.seul))
+      && [p.mots, p.menteurs].every((l) => Array.isArray(l) && l.every(texte)) && p.mots.length === 2).slice(0, PARTIES_GARDEES);
+  if (lu.remplacements && typeof lu.remplacements === "object")
+    e.remplacements = Object.fromEntries(Object.entries(lu.remplacements).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(texte)));
   relirePalmares(e.palmares, lu.palmares, (nom) => e.joueurs.find((k) => memeNom(k.nom, nom))?.points ?? 0);
   relirePalmares(e.soiree, lu.soiree);
   // Avant la 1.6.0, la soirée n'existait pas : elle part des points de ceux qui sont assis

@@ -331,7 +331,25 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 /* Toutes les paires */
 .paires { padding-bottom: var(--sous); }
 .paires:has(.pied:not([hidden])) { padding-bottom: 0; }
-.ecartee > span { color: var(--doux); text-decoration: line-through; }
+.paires .joueurs li { flex-wrap: wrap; }
+.paires .joueurs small, .ecartes .joueurs small { display: block; }
+.ecartee .nom { color: var(--doux); text-decoration: line-through; }
+.mieux { flex: 1 0 100%; }
+.mieux:empty { display: none; }
+.mieux > * { margin-bottom: .75rem; }
+.mieux > .discret { padding-inline: 0; text-decoration: underline; text-underline-offset: .2em; }
+.mieux form { padding-right: .75rem; }
+.mieux .alerte:empty { display: none; }
+
+.joueurs .paire input:not([type=radio], [type=checkbox]) { box-shadow: inset 0 0 0 2px var(--filet); padding-inline: .75rem; }
+.joueurs .paire input:not([type=radio], [type=checkbox]):focus-visible { box-shadow: inset 0 0 0 3px var(--plein); }
+
+.joueurs .paire { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+
+/* Carnet */
+.carnet li small { display: block; }
+.carnet li { padding: .625rem 1rem; }
+main.carnet { padding-bottom: var(--sous); }
 
 /* Bilan de la soirée */
 .soiree { padding-bottom: var(--sous); }

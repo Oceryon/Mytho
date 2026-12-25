@@ -49,23 +49,36 @@ test("à l'ouverture, une nouvelle version s'annonce à l'accueil et s'installe 
   await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
 });
 
-test("à jour ou hors connexion, l'accueil ne dit rien ; une recherche par jour suffit", async ({ page }) => {
+/** Quitter le jeu sans le fermer, puis y revenir. */
+const revenir = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+test("à jour ou hors connexion, l'accueil ne dit rien, et chaque ouverture cherche à nouveau", async ({ page }) => {
   await rouvrir(page);
-  await repondre(page, { etat: "echec", raison: "Impossible de joindre GitHub." });
-  await expect(page.locator("main")).not.toContainText("GitHub");
-  await rouvrir(page); // l'échec ne compte pas : on réessaie
-  expect(await appels(page)).toEqual(["chercher"]);
   await repondre(page, { etat: "ajour" });
   await expect(bandeau(page)).toHaveCount(0);
-  await rouvrir(page);
-  expect(await appels(page)).toEqual([]);
-  await page.evaluate(() => {
-    const e = JSON.parse(localStorage.getItem("dolos.1"));
-    e.majVue.le -= 25 * 3_600_000;
-    localStorage.setItem("dolos.1", JSON.stringify(e));
-  });
-  await rouvrir(page);
+  await rouvrir(page); // une version a pu sortir entre-temps, même dans l'heure
   expect(await appels(page)).toEqual(["chercher"]);
+  await repondre(page, { etat: "echec", raison: "Impossible de joindre GitHub." });
+  await expect(page.locator("main")).not.toContainText("GitHub");
+  await revenir(page); // l'échec ne compte pas : on réessaie
+  expect(await appels(page)).toEqual(["chercher", "chercher"]);
+});
+
+test("resté ouvert, le jeu cherche encore quand on y revient, même après « Mytho est à jour »", async ({ page }) => {
+  await page.clock.install();
+  await rouvrir(page);
+  await repondre(page, { etat: "ajour" });
+  await revenir(page);
+  expect(await appels(page)).toEqual(["chercher"]); // pas à chaque coup d'œil
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Chercher une mise à jour" }).click();
+  await repondre(page, { etat: "ajour" });
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.clock.fastForward(6 * 60_000);
+  await revenir(page);
+  expect(await appels(page)).toEqual(["chercher", "chercher", "chercher"]);
+  await repondre(page, { etat: "disponible", version: "9.0.0" });
+  await expect(bandeau(page)).toContainText("Version 9.0.0 disponible");
 });
 
 test("le bouton marche toujours, et la recherche à l'ouverture se coupe", async ({ page }) => {
@@ -78,11 +91,6 @@ test("le bouton marche toujours, et la recherche à l'ouverture se coupe", async
   await repondre(page, { etat: "echec", raison: "Impossible de joindre GitHub." });
   await expect(page.getByText("Impossible de joindre GitHub.")).toBeVisible();
   await page.locator("#regler-majAuto").uncheck();
-  await page.evaluate(() => {
-    const e = JSON.parse(localStorage.getItem("dolos.1"));
-    e.majVue = { le: 0, version: "9.0.0" };
-    localStorage.setItem("dolos.1", JSON.stringify(e));
-  });
   await rouvrir(page);
   expect(await appels(page)).toEqual([]);
 });

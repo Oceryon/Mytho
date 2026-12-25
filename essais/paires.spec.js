@@ -62,7 +62,7 @@ test("les paires tiennent sur un petit téléphone en gros caractères", async (
     const r = document.createRange();
     return [...document.querySelectorAll(".joueurs li")].filter((li) => {
       r.selectNodeContents(li.firstElementChild);
-      const bouton = li.lastElementChild.getBoundingClientRect();
+      const bouton = li.children[1].getBoundingClientRect();
       return bouton.right > 320.5 || [...r.getClientRects()].some((c) => c.right > bouton.left + 0.5);
     }).map((li) => li.textContent);
   })).toEqual([]);

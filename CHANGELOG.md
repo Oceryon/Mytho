@@ -1,5 +1,14 @@
 # Versions
 
+## 1.9.0
+
+- Android : une nouvelle version s'annonce dès l'ouverture suivante. Jusqu'ici, le jeu ne cherchait qu'une fois par jour, et plus du tout s'il restait ouvert.
+- « Toutes les paires » signale celles où l'imposteur est tombé dès le premier vote, d'après vos parties.
+- En écartant une paire, on peut en proposer une meilleure : elle entre dans « Mes mots » et part avec la liste.
+- Un carnet garde les cent dernières parties : mots, menteurs, gagnants.
+- Une table gardée retient aussi ses réglages : version du jeu, rôles, vote, minuteur, catégories de mots.
+- Mots : onze paires encore trahies par leur premier indice remplacées, dont « Les Schtroumpfs / Les Minions ». 717 paires en tout.
+
 ## 1.8.0
 
 - « Toutes les paires », dans les réglages : parcourir les mots du jeu par catégorie, en chercher un, écarter les paires faibles et en envoyer la liste.

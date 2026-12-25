@@ -14,8 +14,8 @@ function emballer(texte) {
 /** La partie de l'adresse qui contient les paires. */
 export const coder = (paires) => "#mots=" + emballer(paires.map((p) => p.join("|")).join("\n"));
 
-/** Ce qui ne voyage pas : la partie en cours, les mots déjà joués (trop longs) et ce qui ne vaut que pour ce téléphone. */
-const RESTE_ICI = ["partie", "ecran", "vues", "majVue", "nouveautes"];
+/** Ce qui ne voyage pas : la partie en cours, les mots déjà joués et le carnet (trop longs) et ce qui ne vaut que pour ce téléphone. */
+const RESTE_ICI = ["partie", "ecran", "vues", "carnet", "nouveautes"];
 
 /** Tout le jeu dans un message. */
 export const coderSauvegarde = (etat) => "Mytho-sauvegarde:"

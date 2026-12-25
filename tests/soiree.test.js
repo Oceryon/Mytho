@@ -72,11 +72,24 @@ test("tables et palmarès se relisent, même abîmés", () => {
   }
 });
 
-test("le réglage de mise à jour se relit, et une date abîmée fait chercher à nouveau", () => {
-  assert.deepEqual([relire("{}").majAuto, relire("{}").majVue], [true, { le: 0, version: null }]);
-  const e = relire(JSON.stringify({ majAuto: false, majVue: { le: 12, version: "2.0.0" } }));
-  assert.deepEqual([e.majAuto, e.majVue], [false, { le: 12, version: "2.0.0" }]);
-  assert.deepEqual(relire(JSON.stringify({ majVue: { le: "hier", version: 3 } })).majVue, { le: 0, version: null });
+test("le réglage de mise à jour se relit", () => {
+  assert.deepEqual([relire("{}").majAuto, relire('{"majAuto":false}').majAuto], [true, false]);
+});
+
+test("le carnet, les remplacements et les réglages d'une table se relisent, même abîmés", () => {
+  const bonne = { le: 5, mode: "proches", mots: ["Lapin", "Lièvre"], gagnants: "citoyens", manches: 1, seul: null, menteurs: ["Ana"] };
+  const e = relire(JSON.stringify({
+    carnet: [bonne, { ...bonne, mots: ["Lapin"] }, { ...bonne, gagnants: "blanc" }, { ...bonne, menteurs: 3 }, null],
+    remplacements: { "Loup|Renard": ["Loup", "Coyote"], "A|B": ["C"], "D|E": 4 },
+    tables: [{ nom: "Amis", joueurs: ["Ana"], reglages: { mode: "secret", imposteurs: 2, vengeur: true, joueurs: [{ nom: "Intrus" }], parole: "x" } }, { nom: "Vieille", joueurs: ["Bob"] }],
+  }));
+  assert.deepEqual(e.carnet, [bonne]);
+  assert.deepEqual(e.remplacements, { "Loup|Renard": ["Loup", "Coyote"] });
+  const { reglages } = e.tables[0];
+  assert.deepEqual([reglages.mode, reglages.vengeur, "joueurs" in reglages, reglages.parole], ["secret", true, false, relire("{}").parole]);
+  assert.equal("reglages" in e.tables[1], false);
+  assert.equal(relire(JSON.stringify({ carnet: Array(150).fill(bonne) })).carnet.length, 100);
+  for (const abime of [{ carnet: 3, remplacements: null }, { carnet: {}, remplacements: "x" }]) assert.deepEqual([relire(JSON.stringify(abime)).carnet, relire(JSON.stringify(abime)).remplacements], [[], {}]);
 });
 
 test("les indices se notent par tour, se corrigent, et l'on voit une répétition", () => {

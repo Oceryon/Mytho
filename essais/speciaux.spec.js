@@ -189,7 +189,7 @@ test("les nouveautés s'annoncent une fois à qui jouait déjà, jamais à un no
   await expect(bouton(page, "Quoi de neuf ?")).toHaveCount(0);
   await avec(page, { guide: true });
   await bouton(page, "Quoi de neuf ?").click();
-  await expect(page.getByRole("heading", { name: "Toutes les paires" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Les paires trop faciles" })).toBeVisible();
   await bouton(page, "Retour").click();
   await expect(bouton(page, "Quoi de neuf ?")).toHaveCount(0);
 });
@@ -224,7 +224,7 @@ test("rien ne déborde sur les nouveaux écrans d'un petit téléphone en gros c
   const longs = ["Maximilien-Hugo", "Anne-Charlotte", "Wwwwwwwwwwwwwwww"];
   await avec(page, {
     guide: true, juge: true, vengeur: true, parole: 60, minuteur: 5, joueurs: longs.map((nom) => ({ nom, points: 0 })),
-    ecartees: ["Le Petit Chaperon rouge|La Belle au bois dormant"],
+    ecartees: ["Demain nous appartient|Plus belle la vie"],
     palmares: { citoyens: 1200, joueurs: [{ ...ligne(longs[2], 1200, 12345), mytho: 300, reussites: 100, demasque: 200 }] },
   });
   await verifier("accueil");

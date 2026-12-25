@@ -14,7 +14,7 @@ for (const apparence of ["clair", "sombre"]) {
     await page.goto("/");
     await page.evaluate((e) => localStorage.setItem("dolos.1", JSON.stringify(e)), {
       apparence, guide: true, joueurs: noms.map((nom, i) => ({ nom, points: i * 2 })), mesMots: [["Chat", "Chien"]], ecartees: ["Zèbre|Tapir"],
-      tables: [{ nom: "Famille", joueurs: noms }], parole: 30, minuteur: 3,
+      tables: [{ nom: "Famille", joueurs: noms }], parole: 30, minuteur: 3, averti: true,
       palmares: { citoyens: 3, imposteurs: 1, joueurs: [...noms, "Farid"].map((n, i) => joueur(n, i * 2)) },
       soiree: { citoyens: 3, imposteurs: 1, depuis: 1e12, derniere: 1e12, joueurs: noms.map((n, i) => joueur(n, i * 2)) }, ...plus,
     });
@@ -67,6 +67,13 @@ for (const apparence of ["clair", "sombre"]) {
     await bouton(page, "Reprendre la partie").click();
     await lireLesMots(page, noms);
     await voir("discussion");
+    await bouton(page, "Un souci ?").click();
+    await voir("un souci");
+    await page.getByRole("button", { name: /^Quelqu'un doit partir/ }).click();
+    await page.locator(".candidats label").first().click();
+    await voir("départ");
+    await bouton(page, "Retour").click();
+    await bouton(page, "Retour").click();
     await bouton(page, "Passer au vote").click();
     await voir("urne");
     for (const contre of ["Bruno", "Alice", "Bruno", "Alice", "Chloé"]) {

@@ -18,6 +18,7 @@ const parDefaut = () => ({
   indice: { proches: false, secret: true },
   minuteur: 0, // en minutes, 0 pour aucun
   parole: 0, // temps de parole de chaque joueur, en secondes, 0 pour aucun
+  averti: false, // les imposteurs savent qu'ils le sont
   juge: false, // rôles spéciaux
   vengeur: false,
   courte: false, // un seul vote, et la partie s'arrête
@@ -81,7 +82,7 @@ export function relire(brut) {
   if (!lu.soiree) e.soiree.joueurs = connaitre(palmaresVide(), e.joueurs.filter((j) => j.points).map((j) => j.nom)).joueurs
     .map((j) => ({ ...j, points: e.joueurs.find((k) => k.nom === j.nom).points }));
   if (texte(lu.ouvreur)) e.ouvreur = lu.ouvreur;
-  for (const c of ["auto", "son", "vibrations", "guide", "majAuto", "noter", "juge", "vengeur", "courte"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  for (const c of ["auto", "son", "vibrations", "guide", "majAuto", "noter", "juge", "vengeur", "courte", "averti"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
   if ([15, 30, 45, 60].includes(lu.parole)) e.parole = lu.parole;
   if (texte(lu.nouveautes)) e.nouveautes = lu.nouveautes;
   if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
@@ -98,7 +99,7 @@ export function relire(brut) {
   for (const c of ["vues", "ecartees"]) if (Array.isArray(lu[c])) e[c] = lu[c].filter(texte);
   if (Array.isArray(lu.mesMots))
     e.mesMots = lu.mesMots.filter((p) => Array.isArray(p) && p.length === 2 && p.every(texte));
-  if (Array.isArray(lu.partie?.joueurs) && lu.partie.joueurs.length === e.joueurs.length && texte(lu.ecran?.nom)) {
+  if (Array.isArray(lu.partie?.joueurs) && lu.partie.joueurs.filter((j) => !j?.parti).length === e.joueurs.length && texte(lu.ecran?.nom)) {
     e.partie = lu.partie;
     e.ecran = lu.ecran;
   }

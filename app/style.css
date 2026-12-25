@@ -330,6 +330,7 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 
 /* Bilan de la soirée */
 .soiree { padding-bottom: var(--sous); }
+.oubli:not(:has(.fenetre)) { padding-bottom: var(--sous); }
 .podium { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: end; }
 .podium li { display: grid; justify-items: center; text-align: center; gap: .1rem; }
 .podium li:nth-child(1) { order: 2; }

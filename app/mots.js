@@ -14,7 +14,7 @@ Champagne|Cidre
 Raclette|Fondue
 Camembert|Brie
 Lasagnes|Cannellonis
-Pizza|Quiche
+Pizza|Tarte flambée
 Frites|Potatoes
 Sushi|Maki
 Couscous|Tajine
@@ -43,7 +43,20 @@ Huître|Moule
 Crème brûlée|Flan
 Baguette|Pain de mie
 Tiramisu|Panna cotta
-Popcorn|Chips`],
+Popcorn|Chips
+Purée|Gratin dauphinois
+Steak|Escalope
+Saumon|Truite
+Olive|Cornichon
+Ketchup|Sauce tomate
+Brioche|Pain au lait
+Clafoutis|Far breton
+Cerise|Prune
+Crevette|Langoustine
+Rillettes|Pâté
+Sirop|Jus de fruits
+Spaghettis|Tagliatelles
+Paella|Risotto`],
   animaux: ["Animaux", `
 Chien|Chat
 Loup|Renard
@@ -76,7 +89,7 @@ Hippopotame|Rhinocéros
 Lion|Tigre
 Guépard|Panthère
 Autruche|Émeu
-Zèbre|Girafe
+Âne|Mulet
 Chameau|Dromadaire
 Lama|Alpaga
 Kangourou|Koala
@@ -88,7 +101,16 @@ Moustique|Mouche
 Fourmi|Termite
 Hérisson|Porc-épic
 Écureuil|Marmotte
-Castor|Loutre`],
+Castor|Loutre
+Sardine|Anchois
+Cerf|Chevreuil
+Araignée|Scorpion
+Cigale|Criquet
+Ver de terre|Limace
+Puce|Tique
+Thon|Espadon
+Bison|Buffle
+Moineau|Rouge-gorge`],
   maison: ["À la maison", `
 Canapé|Fauteuil
 Chaise|Tabouret
@@ -129,7 +151,18 @@ Poubelle|Corbeille
 Armoire|Commode
 Sèche-cheveux|Fer à lisser
 Aiguille|Épingle
-Tire-bouchon|Décapsuleur`],
+Tire-bouchon|Décapsuleur
+Évier|Lavabo
+Miroir|Vitre
+Lampe|Lustre
+Cafetière|Bouilloire
+Étagère|Bibliothèque
+Table basse|Table de chevet
+Passoire|Tamis
+Tondeuse|Taille-haie
+Arrosoir|Tuyau d'arrosage
+Perceuse|Visseuse
+Véranda|Serre`],
   lieux: ["Lieux", `
 Plage|Piscine
 Mer|Océan
@@ -142,7 +175,7 @@ Rome|Athènes
 Espagne|Portugal
 Belgique|Suisse
 Canada|Alaska
-Égypte|Maroc
+Égypte|Mexique
 Bretagne|Normandie
 Corse|Sardaigne
 Tour Eiffel|Arc de Triomphe
@@ -170,7 +203,15 @@ Casino|Hippodrome
 Mairie|Préfecture
 Ferme|Écurie
 Moulin|Éolienne
-Grotte|Mine`],
+Grotte|Mine
+Boucherie|Charcuterie
+Lac|Étang
+Stade|Gymnase
+Spa|Hammam
+Pressing|Laverie
+Colonie de vacances|Centre aéré
+Falaise|Canyon
+Crèche|Maternelle`],
   metiers: ["Métiers", `
 Médecin|Infirmier
 Dentiste|Orthodontiste
@@ -211,7 +252,17 @@ Bibliothécaire|Libraire
 Archéologue|Historien
 Maire|Député
 Traducteur|Interprète
-Horloger|Bijoutier`],
+Horloger|Bijoutier
+Couvreur|Ramoneur
+Styliste|Couturier
+Éboueur|Balayeur
+Agent immobilier|Notaire
+Astronaute|Astronome
+Psychologue|Psychiatre
+Arbitre|Entraîneur
+Douanier|Contrôleur
+Hôtesse d'accueil|Réceptionniste
+DJ|Animateur radio`],
   loisirs: ["Sports et loisirs", `
 Football|Rugby
 Tennis|Badminton
@@ -252,7 +303,19 @@ Piano|Accordéon
 Batterie|Tambour
 Karaoké|Chorale
 Jeu vidéo|Jeu de société
-Jardinage|Bricolage`],
+Jardinage|Bricolage
+Ping-pong|Volley
+Trampoline|Château gonflable
+Karting|Formule 1
+Luge|Bobsleigh
+Tarot|Bridge
+Dominos|Mah-jong
+Sudoku|Mots fléchés
+Flûte|Clarinette
+Saxophone|Trompette
+Marathon|Triathlon
+Accrobranche|Tyrolienne
+Tango|Salsa`],
   culture: ["Culture et fiction", `
 Gandalf|Dumbledore
 Dark Vador|Voldemort
@@ -294,7 +357,17 @@ Mozart|Beethoven
 Picasso|Dalí
 La Joconde|La Vénus de Milo
 Van Gogh|Monet
-Star Wars|Star Trek`],
+Star Wars|Star Trek
+Harry Potter|Merlin
+Sherlock Holmes|Hercule Poirot
+Arsène Lupin|Fantômas
+Aladdin|Ali Baba
+Tarzan|Mowgli
+Frankenstein|Dracula
+Einstein|Newton
+Marie Curie|Louis Pasteur
+Gandhi|Nelson Mandela
+Obélix|Gargantua`],
   nature: ["Nature et sciences", `
 Soleil|Lune
 Étoile|Planète
@@ -329,14 +402,24 @@ Ortie|Ronce
 Racine|Branche
 Printemps|Automne
 Aube|Crépuscule
-Cœur|Poumon
+Estomac|Intestin
 Main|Pied
 Genou|Coude
 Squelette|Momie
 Microscope|Télescope
 Boussole|GPS
 Drone|Avion télécommandé
-Panneau solaire|Éolienne`],
+Panneau solaire|Éolienne
+Glacier|Iceberg
+Avalanche|Éboulement
+Grêle|Givre
+Corail|Algue
+Bambou|Roseau
+Lavande|Thym
+Palmier|Cocotier
+Sourcil|Cil
+Marais|Mare
+Virus|Bactérie`],
   quotidien: ["Vie de tous les jours", `
 Mariage|Fiançailles
 Anniversaire|Baptême
@@ -378,7 +461,19 @@ Gueule de bois|Mal de mer
 Tatouage|Piercing
 Moustache|Barbe
 Perruque|Extensions
-Coup de soleil|Bronzage`],
+Coup de soleil|Bronzage
+Insomnie|Décalage horaire
+Hoquet|Éternuement
+Crédit|Loyer
+Ménage|Rangement
+Vaisselle|Lessive
+Carte bancaire|Chèque
+Abonnement|Cotisation
+Cicatrice|Bleu
+Stage|Alternance
+Examen|Concours
+Autostop|Covoiturage
+Héritage|Donation`],
   objets: ["Vêtements et objets", `
 Pantalon|Short
 Jupe|Robe
@@ -409,7 +504,7 @@ Dictionnaire|Encyclopédie
 Ciseaux|Couteau
 Colle|Ruban adhésif
 Règle|Équerre
-Clavier|Souris
+Clavier|Machine à écrire
 Téléphone|Talkie-walkie
 Appareil photo|Caméra
 Micro|Mégaphone
@@ -420,7 +515,20 @@ Parfum|Déodorant
 Rouge à lèvres|Vernis à ongles
 Peigne|Brosse à cheveux
 Corde|Ficelle
-Ballon de baudruche|Bulle de savon`],
+Ballon de baudruche|Bulle de savon
+Casquette|Béret
+Pyjama|Robe de chambre
+Blouson|Veste
+Sifflet|Klaxon
+Lampe de poche|Lampe frontale
+Boîte à outils|Trousse de secours
+Loupe|Jumelles
+Enveloppe|Timbre
+Porte-clés|Badge
+Canne|Béquille
+Rasoir|Tondeuse à cheveux
+Classeur|Pochette
+Porte-monnaie|Tirelire`],
   fetes: ["Fêtes et traditions", `
 Noël|Nouvel An
 Épiphanie|Chandeleur
@@ -461,7 +569,16 @@ Crémaillère|Fête des voisins
 Lune de miel|Croisière
 Départ à la retraite|Remise de diplôme
 Réveillon|Banquet
-Minuit|Midi`],
+Minuit|Midi
+Foie gras|Saumon fumé
+Carte de vœux|Carte postale
+Valse|Slow
+Baptême|Communion
+Fête des pères|Fête des grands-mères
+Marché de Noël|Vide-grenier
+Karaoké|Blind test
+Toussaint|Armistice
+Bal masqué|Bal de promo`],
   monde: ["Autour du monde", `
 Madrid|Barcelone
 Marseille|Nice
@@ -494,15 +611,26 @@ Allemagne|Autriche
 Suède|Norvège
 Irlande|Écosse
 Canada|États-Unis
-Mexique|Brésil
+Brésil|Argentine
 Japon|Chine
 Inde|Thaïlande
 Maroc|Tunisie
-Égypte|Jordanie
+Dubaï|Abou Dhabi
 Australie|Nouvelle-Zélande
 Islande|Groenland
 Sahara|Vallée de la Mort
-Pôle Nord|Pôle Sud`],
+Pôle Nord|Pôle Sud
+Toulouse|Montpellier
+Pérou|Bolivie
+Finlande|Danemark
+Sénégal|Côte d'Ivoire
+Vietnam|Cambodge
+Madagascar|Île Maurice
+Machu Picchu|Chichén Itzá
+Big Ben|Tower Bridge
+Berlin|Munich
+Biarritz|Saint-Malo
+Sicile|Crète`],
   ecrans: ["Écrans et musique", `
 Netflix|Disney+
 YouTube|Twitch
@@ -546,7 +674,17 @@ Rap|Slam
 Rock|Métal
 Vinyle|Cassette
 Casque audio|Enceinte
-Podcast|Radio`],
+Podcast|Radio
+Titanic|Pearl Harbor
+Avengers|Les Quatre Fantastiques
+Les Simpson|South Park
+Pac-Man|Tetris
+Fortnite|Minecraft
+Stromae|Orelsan
+Céline Dion|Lara Fabian
+Daft Punk|David Guetta
+Plus belle la vie|Demain nous appartient
+Columbo|Navarro`],
   enfants: ["Pour les petits", `
 Chaton|Chiot
 Vache|Taureau
@@ -554,7 +692,7 @@ Cochon|Sanglier
 Coccinelle|Papillon
 Poussin|Caneton
 Banane|Mangue
-Carotte|Radis
+Petits pois|Haricots verts
 Bonbon|Sucette
 Chocolat chaud|Lait
 Gâteau|Tarte
@@ -583,11 +721,18 @@ Maîtresse|Baby-sitter
 Cartable|Trousse
 Craie|Feutre
 Docteur|Dentiste
-Nez|Oreille
+Doigt|Orteil
 Papa|Papi
 Comptine|Berceuse
 Marionnette|Peluche
-Cerf-volant|Avion en papier`],
+Cerf-volant|Avion en papier
+Princesse|Reine
+Fusée|Soucoupe volante
+Ballon|Balle
+Compote|Purée
+Puzzle|Mémory
+Bottes de pluie|Parapluie
+Crayon de couleur|Pinceau`],
 };
 
 export const CATEGORIES = Object.entries(brut).map(([id, [nom, lignes]]) => ({

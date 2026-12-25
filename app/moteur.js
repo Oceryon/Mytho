@@ -68,8 +68,8 @@ export function choisirPaire(candidates, vues, tirer = hasard) {
  * Distribue les rôles.
  * @param noms      noms des joueurs, dans l'ordre où ils sont assis
  * @param paire     { mots: [a, b], categorie }
- * @param reglages  { mode, imposteurs, blancs, indice, pouvoirs: { juge, vengeur }, courte, ouvreur }
- *                  `courte` : un seul vote ; `ouvreur` : le prénom de celui qui a ouvert la partie d'avant
+ * @param reglages  { mode, imposteurs, blancs, indice, pouvoirs: { juge, vengeur }, courte, averti, ouvreur }
+ *                  `courte` : un seul vote ; `averti` : les imposteurs savent qu'ils le sont ; `ouvreur` : le prénom de celui qui a ouvert la partie d'avant
  */
 export function creerPartie(noms, paire, reglages, tirer = hasard) {
   const n = noms.length;
@@ -103,6 +103,7 @@ export function creerPartie(noms, paire, reglages, tirer = hasard) {
   return {
     mode: reglages.mode,
     courte: Boolean(reglages.courte),
+    averti: Boolean(reglages.averti),
     indice: Boolean(reglages.indice),
     categorie: paire.categorie,
     motCitoyen,
@@ -124,7 +125,9 @@ export function carte(partie, i) {
   const { role } = partie.joueurs[i];
   if (role === "blanc")
     return { mot: null, indice: partie.indice ? partie.categorie : null };
-  return { mot: role === "imposteur" ? partie.motImposteur : partie.motCitoyen, indice: null };
+  return role === "imposteur"
+    ? { mot: partie.motImposteur, indice: null, averti: Boolean(partie.averti) }
+    : { mot: partie.motCitoyen, indice: null };
 }
 
 export const vivants = (partie) =>
@@ -162,6 +165,11 @@ export const dejaDit = (partie, i, texte) =>
 function verdict(partie) {
   // Un seul vote : il suffit qu'un menteur soit sorti
   if (partie.courte) return menteurSorti(partie) ? "citoyens" : "imposteurs";
+  return camp(partie);
+}
+
+/** Le camp qui a gagné d'après ceux qui restent, ou null. */
+function camp(partie) {
   const restants = vivants(partie);
   const citoyens = restants.filter((j) => j.role === "citoyen").length;
   if (citoyens === restants.length) return "citoyens";
@@ -169,7 +177,7 @@ function verdict(partie) {
   return null;
 }
 
-const menteurSorti = (partie) => partie.joueurs.some((j) => j.elimine && j.role !== "citoyen");
+const menteurSorti = (partie) => partie.joueurs.some((j) => j.elimine && !j.parti && j.role !== "citoyen");
 
 /** M. Blanc tente sa chance avant que la partie ne reprenne ou ne s'achève. */
 export const doitDeviner = (partie) =>
@@ -197,6 +205,20 @@ export function eliminer(partie, i) {
   };
   if (suite.joueurs[i].role !== "blanc" && !doitVenger(suite)) suite.gagnants = verdict(suite);
   return suite;
+}
+
+/**
+ * Quelqu'un doit s'en aller. Ni vote, ni dernière chance, ni vengeance : la partie continue sans lui,
+ * ou s'arrête sans vainqueur (`arretee`) si ce départ suffisait à la décider.
+ */
+export function partir(partie, i) {
+  if (partie.gagnants || partie.joueurs[i].elimine) throw new Error("Départ impossible");
+  const suite = {
+    ...partie,
+    joueurs: partie.joueurs.map((j, k) => (k === i ? { ...j, elimine: true, parti: true } : j)),
+    sorties: [...(partie.sorties ?? []), { manche: partie.manche, i, par: null, parti: true }],
+  };
+  return { ...suite, arretee: camp(suite) !== null };
 }
 
 /** Compte les voix du vote secret : { compte: [[joueur, voix]…] du plus au moins désigné, tete: [les premiers] }. */
@@ -266,7 +288,7 @@ export function inscrire(palmares, partie) {
     ligne.gagnees += gagne;
     ligne.mytho += menteur;
     ligne.reussites += menteur && gagne;
-    ligne.demasque += menteur && j.elimine;
+    ligne.demasque += menteur && j.elimine && !j.parti;
   });
   return { ...palmares, joueurs, [partie.gagnants]: palmares[partie.gagnants] + 1 };
 }

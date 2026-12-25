@@ -137,7 +137,7 @@ test("une paire ratée s'écarte pendant la partie ou à la fin, et se reprend d
   const ecartees = () => page.evaluate(() => JSON.parse(localStorage.getItem("dolos.1")).ecartees);
   await preparer(page, noms);
   const avant = (await lancer(page)).map((l) => l.mot);
-  await bouton(page, "Un souci avec un mot ?").click();
+  await bouton(page, "Un souci ?").click();
   await bouton(page, "Et ne plus jamais proposer ceux-là").click();
   const apres = await lireLesMots(page, noms);
   expect((await ecartees())[0].split("|").sort()).toEqual([...new Set(avant)].sort());

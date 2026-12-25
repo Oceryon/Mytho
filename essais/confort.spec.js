@@ -33,7 +33,7 @@ test("le minuteur ne repart pas de zéro quand quelqu'un revoit son mot", async 
   await page.getByRole("button", { name: "Lancer" }).click();
   await page.clock.runFor(30_000);
   await expect(page.getByRole("timer")).toHaveText(/^1:(30|29)$/);
-  await page.getByRole("button", { name: "Un souci avec un mot ?" }).click();
+  await page.getByRole("button", { name: "Un souci ?" }).click();
   await page.clock.runFor(20_000);
   await page.getByRole("button", { name: "Retour" }).click();
   await expect(page.getByRole("timer")).toHaveText(/^1:(30|29)$/);
@@ -43,7 +43,7 @@ test("le minuteur ne repart pas de zéro quand quelqu'un revoit son mot", async 
 test("un mot inconnu : on redistribue sans passer par les réglages", async ({ page }) => {
   await preparer(page, noms);
   const avant = (await lancer(page)).map((l) => l.mot);
-  await page.getByRole("button", { name: "Un souci avec un mot ?" }).click();
+  await page.getByRole("button", { name: "Un souci ?" }).click();
   await page.getByRole("button", { name: "Distribuer d'autres mots" }).click();
   const apres = (await lireLesMots(page, noms)).map((l) => l.mot);
   expect(apres.some((m) => avant.includes(m))).toBe(false);

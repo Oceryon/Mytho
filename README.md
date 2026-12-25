@@ -22,16 +22,17 @@ Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans un
 
 ## Deux façons de jouer
 
-- **Mots proches** : les imposteurs reçoivent un mot voisin (« pingouin » quand les autres ont « manchot ») et ne savent pas qu'ils sont imposteurs. M. Blanc n'a aucun mot, et il le sait.
+- **Mots proches** : les imposteurs reçoivent un mot voisin (« pingouin » quand les autres ont « manchot ») et ne savent pas qu'ils sont imposteurs, sauf si vous choisissez de les avertir. M. Blanc n'a aucun mot, et il le sait.
 - **Mot secret** : tout le monde a le même mot, sauf l'imposteur, qui n'a rien. On peut lui souffler la catégorie.
 
 Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs gagnent s'il ne reste qu'un citoyen. Celui qui n'a pas de mot peut encore gagner seul, une fois éliminé, en devinant celui des autres.
 
 ## Ce qu'il y a dedans
 
-- 571 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
+- 716 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
 - « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien. L'application Android les reçoit aussi d'un message partagé vers elle.
 - Vote à main levée, ou secret : le téléphone passe et compte les voix.
+- Quelqu'un doit partir ? La partie continue sans lui.
 - Partie courte au choix : un seul vote décide de tout.
 - Deux rôles spéciaux facultatifs : le Juge tranche les égalités, le Vengeur emporte quelqu'un en sortant.
 - Le récit de la partie à la fin : qui a dit quoi, et qui est sorti. Et le podium de la soirée, à envoyer aux joueurs.

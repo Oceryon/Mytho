@@ -1,5 +1,13 @@
 # Versions
 
+## 1.7.0
+
+- Quelqu'un peut partir en pleine partie : son rôle est révélé, et les autres continuent. Si ce départ décidait de la partie, elle s'arrête sans donner de points.
+- En « Mots proches », les imposteurs peuvent être avertis qu'ils le sont. C'est facultatif.
+- Les règles se relisent pendant la partie, dans « Un souci ? ».
+- Mots : neuf paires encore trop faciles à démasquer remplacées, dont « Zèbre / Girafe », et 145 nouvelles. 716 paires en tout.
+- « Mes mots » : une paire se corrige en la touchant.
+
 ## 1.6.0
 
 - Une partie en un seul vote, au choix : elle s'arrête au premier éliminé.

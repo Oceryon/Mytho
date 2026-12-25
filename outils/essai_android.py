@@ -30,7 +30,7 @@ def ecran():
 def trouver(texte, delai=40):
     """Centre de l'élément qui porte ce texte."""
     fin = time.time() + delai
-    motif = re.compile(r'<node[^>]*?(?:text|content-desc|hint)="[^"]*' + re.escape(texte) + r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    motif = re.compile(r'<node[^>]*?(?:text|content-desc|class)="[^"]*' + re.escape(texte) + r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
     while time.time() < fin:
         xml = ecran().replace("\u00a0", " ").replace("&#160;", " ").replace("&apos;", "'").replace("&#39;", "'")
         m = motif.search(xml)
@@ -60,7 +60,7 @@ photo("1-accueil")
 
 toucher("Nouvelle partie")
 trouver("La table")
-toucher("Prénom du")  # le champ garde ensuite la main d'un prénom à l'autre
+toucher("EditText")  # le champ garde ensuite la main d'un prénom à l'autre
 for nom in ("Alice", "Bruno", "Chloe"):
     adb("shell", "input", "text", nom)
     adb("shell", "input", "keyevent", "66")

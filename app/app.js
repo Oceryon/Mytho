@@ -269,8 +269,8 @@ function compteur(cle, nom, aide) {
 }
 
 /** Choix unique sous forme de boutons radio habillés. */
-function choix(nom, valeurs, courante, choisir, classe) {
-  return h("div", { class: classe, role: "radiogroup", "aria-label": nom },
+function choix(nom, titre, valeurs, courante, choisir, classe) {
+  return h("div", { class: classe, role: "radiogroup", "aria-label": titre },
     valeurs.map(([valeur, texte, aide]) =>
       h("label", {},
         h("input", {
@@ -342,7 +342,7 @@ function preparation() {
       })),
     h("section", {},
       h("h2", {}, "Version du jeu"),
-      choix("mode", [
+      choix("mode", "Version du jeu", [
         ["proches", "Mots proches", "Les imposteurs reçoivent un mot voisin, et l'ignorent."],
         ["secret", "Mot secret", "Tout le monde a le même mot, sauf l'imposteur, qui n'a rien."],
       ], etat.mode, (v) => { etat.mode = v; etat.auto = true; }, "cartes")),
@@ -364,7 +364,7 @@ function preparation() {
     categories(),
     h("section", {},
       h("h2", {}, "Minuteur de discussion"),
-      choix("minuteur", [[0, "Sans"], [1, "1 min"], [2, "2 min"], [3, "3 min"], [5, "5 min"]],
+      choix("minuteur", "Minuteur de discussion", [[0, "Sans"], [1, "1 min"], [2, "2 min"], [3, "3 min"], [5, "5 min"]],
         etat.minuteur, (v) => { etat.minuteur = v; }, "segments")),
     h("div", { class: "pied" },
       principal(manque > 0 ? `Encore ${pluriel(manque, "joueur")}`

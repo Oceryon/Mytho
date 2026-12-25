@@ -1,6 +1,6 @@
 // Garde tout le jeu dans le téléphone pour qu'il marche sans connexion.
 // Les deux constantes sont écrites par outils/empreinte.js, ne pas les modifier à la main.
-const EMPREINTE = "fabf4730f8ca";
+const EMPREINTE = "b3b38cd153fe";
 const FICHIERS = [
   "./",
   "app.js",

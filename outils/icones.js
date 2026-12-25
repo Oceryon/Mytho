@@ -15,7 +15,7 @@ const partage = `<style>${lire("style.css").replace(/@font-face[^}]*}/, "")}
   .b b { display: block; padding-top: 60px; font: 800 210px/1 N; letter-spacing: -.06em } .b i { color: var(--rose-vif); font-style: normal }
   .b p { font: 600 42px N } .b .sol { position: absolute; inset: 560px 0 0; background: #f3f6fe }
   .b .r { position: absolute; left: 330px; top: 371px; width: 540px }</style>
-  <div class="b"><b>DOL<i>O</i>S</b><p>Un téléphone, un mot, un menteur.</p><div class="sol"></div>
+  <div class="b"><b>MYTH<i>O</i></b><p>Un téléphone, un mot, un menteur.</p><div class="sol"></div>
   <div class="r">${rangee(["citoyen", "citoyen", "citoyen", "citoyen", "citoyen", "imposteur", "citoyen"]).innerHTML}</div></div>`;
 const police = lire("polices/bricolage.woff2", null).toString("base64");
 

@@ -22,4 +22,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end("Introuvable");
   }
-}).listen(port, "127.0.0.1", () => console.log(`Dolos : http://localhost:${port}/`));
+}).listen(port, "127.0.0.1", () => console.log(`Mytho : http://localhost:${port}/`));

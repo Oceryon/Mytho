@@ -29,6 +29,7 @@ android {
     namespace 'io.github.oceryon.dolos'
     compileSdk 36
 
+    // Le jeu s'est d'abord appelé Dolos : changer cet identifiant en ferait une autre application pour Android.
     defaultConfig {
         applicationId 'io.github.oceryon.dolos'
         minSdk 26
@@ -39,12 +40,12 @@ android {
     }
     signingConfigs {
         publication {
-            if (System.getenv('DOLOS_CLE')) {
-                storeFile file(System.getenv('DOLOS_CLE'))
+            if (System.getenv('MYTHO_CLE')) {
+                storeFile file(System.getenv('MYTHO_CLE'))
                 storeType 'PKCS12'
-                storePassword System.getenv('DOLOS_CLE_MDP')
+                storePassword System.getenv('MYTHO_CLE_MDP')
                 keyAlias 'dolos'
-                keyPassword System.getenv('DOLOS_CLE_MDP')
+                keyPassword System.getenv('MYTHO_CLE_MDP')
             }
         }
     }
@@ -53,7 +54,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.pro'
-            if (System.getenv('DOLOS_CLE')) signingConfig signingConfigs.publication
+            if (System.getenv('MYTHO_CLE')) signingConfig signingConfigs.publication
         }
     }
     compileOptions {

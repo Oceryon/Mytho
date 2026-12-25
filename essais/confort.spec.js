@@ -75,10 +75,10 @@ test("une nouvelle version s'applique à l'accueil, pas au milieu d'une partie",
 });
 
 for (const [cas, userAgent, attendu, absent] of [
-  ["Chrome sur Android", "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36", "Télécharger Dolos.apk", "Ouvre d'abord"],
-  ["navigateur intégré sur Android", "Mozilla/5.0 (Linux; Android 15; Pixel 7; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36", "Ouvre d'abord Chrome", "Télécharger Dolos.apk"],
-  ["Safari sur iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", "Sur l'écran d'accueil", "Télécharger Dolos.apk"],
-  ["navigateur intégré sur iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148", "Ouvre d'abord Safari", "Télécharger Dolos.apk"],
+  ["Chrome sur Android", "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36", "Télécharger Mytho.apk", "Ouvre d'abord"],
+  ["navigateur intégré sur Android", "Mozilla/5.0 (Linux; Android 15; Pixel 7; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36", "Ouvre d'abord Chrome", "Télécharger Mytho.apk"],
+  ["Safari sur iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", "Sur l'écran d'accueil", "Télécharger Mytho.apk"],
+  ["navigateur intégré sur iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148", "Ouvre d'abord Safari", "Télécharger Mytho.apk"],
 ])
   test.describe(cas, () => {
     test.use({ userAgent });
@@ -122,7 +122,7 @@ test("chercher une mise à jour depuis le navigateur", async ({ page, context })
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Chercher une mise à jour" }).click();
-  await expect(page.getByText("Dolos est à jour.")).toBeVisible();
+  await expect(page.getByText("Mytho est à jour.")).toBeVisible();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Chercher encore" }).click();
   await expect(page.getByText("Impossible de vérifier")).toBeVisible();

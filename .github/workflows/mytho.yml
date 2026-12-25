@@ -1,4 +1,4 @@
-name: Dolos
+name: Mytho
 
 # À chaque envoi : essais. Sur main : mise en ligne du jeu.
 # Sur une étiquette v1.2.3 : application Android signée, essayée sur un téléphone simulé, puis publiée.
@@ -66,28 +66,28 @@ jobs:
         working-directory: android
         env:
           CLE_P12: ${{ secrets.CLE_P12 }}
-          DOLOS_CLE: ${{ runner.temp }}/dolos.p12
-          DOLOS_CLE_MDP: ${{ secrets.CLE_MDP }}
+          MYTHO_CLE: ${{ runner.temp }}/mytho.p12
+          MYTHO_CLE_MDP: ${{ secrets.CLE_MDP }}
         run: |
-          printf '%s' "$CLE_P12" | base64 -d > "$DOLOS_CLE"
+          printf '%s' "$CLE_P12" | base64 -d > "$MYTHO_CLE"
           gradle assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Dolos.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Mytho.apk
           gradle -Pessai assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Dolos-ancien.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Mytho-ancien.apk
           gradle --stop
-          rm -f "$DOLOS_CLE"
+          rm -f "$MYTHO_CLE"
       - name: Contrôler la signature et les autorisations
         run: |
           outils="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$outils/apksigner" verify --print-certs Dolos.apk
-          "$outils/aapt2" dump permissions Dolos.apk | sed -n "s/^uses-permission: name='\(.*\)'/\1/p" | sort > obtenues.txt
+          "$outils/apksigner" verify --print-certs Mytho.apk
+          "$outils/aapt2" dump permissions Mytho.apk | sed -n "s/^uses-permission: name='\(.*\)'/\1/p" | sort > obtenues.txt
           printf 'android.permission.%s\n' INTERNET REQUEST_INSTALL_PACKAGES VIBRATE > attendues.txt
           diff attendues.txt obtenues.txt || { echo "::error::Autorisations différentes de celles annoncées"; exit 1; }
-          ls -l Dolos.apk
+          ls -l Mytho.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: apk, path: Dolos.apk, retention-days: 7 }
+        with: { name: apk, path: Mytho.apk, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: apk-ancien, path: Dolos-ancien.apk, retention-days: 7 }
+        with: { name: apk-ancien, path: Mytho-ancien.apk, retention-days: 7 }
 
   telephone:
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -115,7 +115,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          script: python3 outils/essai_android.py Dolos.apk Dolos-ancien.apk
+          script: python3 outils/essai_android.py Mytho.apk Mytho-ancien.apk
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: telephone, path: captures-android, retention-days: 7 }
@@ -138,5 +138,5 @@ jobs:
           test "$version" = "$(jq -r .version package.json)"
           awk -v v="## $version" 'index($0, v) == 1 {ici = 1; next} /^## / {ici = 0} ici' CHANGELOG.md > notes.md
           test -s notes.md
-          sha256sum Dolos.apk > Dolos.apk.sha256
-          gh release create "$GITHUB_REF_NAME" Dolos.apk Dolos.apk.sha256 --title "Dolos $version" --notes-file notes.md
+          sha256sum Mytho.apk > Mytho.apk.sha256
+          gh release create "$GITHUB_REF_NAME" Mytho.apk Mytho.apk.sha256 --title "Mytho $version" --notes-file notes.md

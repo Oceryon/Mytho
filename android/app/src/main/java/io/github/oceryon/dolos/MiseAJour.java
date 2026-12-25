@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  */
 final class MiseAJour {
 
-    private static final String VERSIONS = "https://github.com/Oceryon/Dolos/releases/";
+    private static final String VERSIONS = "https://github.com/Oceryon/Mytho/releases/";
     private static final Pattern ETIQUETTE = Pattern.compile("/releases/tag/v(\\d{1,4}(?:\\.\\d{1,4}){1,3})$");
     private static final int TAILLE_MAX = 30_000_000;
 
@@ -59,8 +59,8 @@ final class MiseAJour {
     /** Télécharge, compare à l'empreinte publiée, puis demande l'installation. */
     static void installer(Context contexte, String version) throws IOException, GeneralSecurityException {
         String dossier = VERSIONS + "download/v" + version + "/";
-        byte[] apk = lire(dossier + "Dolos.apk");
-        String attendue = new String(lire(dossier + "Dolos.apk.sha256"), StandardCharsets.US_ASCII).trim().split("\\s+")[0];
+        byte[] apk = lire(dossier + "Mytho.apk");
+        String attendue = new String(lire(dossier + "Mytho.apk.sha256"), StandardCharsets.US_ASCII).trim().split("\\s+")[0];
         StringBuilder obtenue = new StringBuilder();
         for (byte o : MessageDigest.getInstance("SHA-256").digest(apk)) obtenue.append(String.format("%02x", o));
         if (!attendue.contentEquals(obtenue)) throw new IOException("Fichier abîmé pendant le téléchargement");
@@ -71,7 +71,7 @@ final class MiseAJour {
         p.setSize(apk.length);
         int numero = installateur.createSession(p);
         try (PackageInstaller.Session s = installateur.openSession(numero)) {
-            try (OutputStream sortie = s.openWrite("Dolos.apk", 0, apk.length)) {
+            try (OutputStream sortie = s.openWrite("Mytho.apk", 0, apk.length)) {
                 sortie.write(apk);
                 s.fsync(sortie);
             }
@@ -89,7 +89,7 @@ final class MiseAJour {
         HttpURLConnection c = (HttpURLConnection) new URL(adresse).openConnection();
         c.setConnectTimeout(15_000);
         c.setReadTimeout(30_000);
-        c.setRequestProperty("User-Agent", "Dolos");
+        c.setRequestProperty("User-Agent", "Mytho");
         return c;
     }
 

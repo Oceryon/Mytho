@@ -112,7 +112,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 /* Accueil : les idoles se tiennent sur le mur blanc */
 .accueil { gap: 0; }
 .accueil header { text-align: center; margin: auto 0; padding-block: 1.5rem; }
-.enseigne { font-size: 30cqw; line-height: .85; letter-spacing: -.06em; white-space: nowrap; }
+.enseigne { font-size: 28cqw; line-height: .85; letter-spacing: -.06em; white-space: nowrap; }
 .enseigne .copie { color: var(--rose-vif); }
 .accroche { font-size: 1.25rem; font-weight: 550; margin-top: 1rem; }
 .accueil .rangee { width: min(100%, 52dvh); margin: 0 auto; }

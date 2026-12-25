@@ -4,9 +4,9 @@ import { charger, enregistrer, toutEffacer } from "./memoire.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
 export const VERSION = "1.1.0";
-const SOURCES = "https://github.com/Oceryon/Dolos";
-const APK = `${SOURCES}/releases/latest/download/Dolos.apk`;
-const ADRESSE = "oceryon.github.io/Dolos";
+const SOURCES = "https://github.com/Oceryon/Mytho";
+const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
+const ADRESSE = "oceryon.github.io/Mytho";
 /** L'application Android sert les mêmes fichiers depuis cette adresse réservée, sans réseau. */
 const DANS_ANDROID = location.hostname === "appassets.androidplatform.net";
 
@@ -86,7 +86,7 @@ function poserFond() {
     { bleu: "#1d43dc", rose: "#d81b72", clair: enSombre() ? "#0b1238" : "#f3f6fe" }[t];
   // Couleur des icônes du système, en haut puis en bas : l'accueil finit sur un mur blanc
   const fonce = t !== "clair" || enSombre();
-  window.DolosAndroid?.fond(fonce, fonce && ecran.nom !== "accueil");
+  window.MythoAndroid?.fond(fonce, fonce && ecran.nom !== "accueil");
 }
 sombre.addEventListener("change", poserFond);
 
@@ -113,7 +113,7 @@ function retour() {
   aller(ecran.nom === "vote" || ecran.nom === "oubli" ? "discussion" : ecran.de ?? "accueil");
   return true;
 }
-window.dolosRetour = retour;
+window.mythoRetour = retour;
 addEventListener("popstate", () => retour());
 
 /* ---------- Téléphone : écran allumé, vibration, son ---------- */
@@ -179,8 +179,8 @@ function accueil() {
   const enCours = etat.partie && !etat.partie.gagnants;
   return [
     h("header", {},
-      h("h1", { tabindex: "-1", class: "enseigne", "aria-label": "Dolos" },
-        h("span", { "aria-hidden": "true" }, "DOL", h("span", { class: "copie" }, "O"), "S")),
+      h("h1", { tabindex: "-1", class: "enseigne", "aria-label": "Mytho" },
+        h("span", { "aria-hidden": "true" }, "MYTH", h("span", { class: "copie" }, "O"))),
       h("p", { class: "accroche" }, "Un téléphone, un mot, un menteur.")),
     rangee(["citoyen", "citoyen", "citoyen", "imposteur", "citoyen"]),
     h("div", { class: "mur" },
@@ -784,8 +784,8 @@ function installer() {
       copierAdresse()));
   else if (invitation)
     sections.push(h("section", {},
-      h("p", {}, "Dolos rejoint tes applications et marche sans connexion. Rien d'autre à télécharger."),
-      principal("Installer Dolos", async () => {
+      h("p", {}, "Mytho rejoint tes applications et marche sans connexion. Rien d'autre à télécharger."),
+      principal("Installer Mytho", async () => {
         const i = invitation;
         invitation = null;
         await i.prompt();
@@ -794,11 +794,11 @@ function installer() {
       })));
   else if (iphone)
     sections.push(h("section", {},
-      h("p", {}, "Dolos rejoint tes applications et marche sans connexion."),
+      h("p", {}, "Mytho rejoint tes applications et marche sans connexion."),
       etapes("Dans Safari, touche le bouton Partager, le carré avec une flèche.", "Choisis « Sur l'écran d'accueil ».", "Touche « Ajouter ».")));
   else if (android)
     sections.push(h("section", {},
-      h("p", {}, "Dolos rejoint tes applications et marche sans connexion. Rien d'autre à télécharger."),
+      h("p", {}, "Mytho rejoint tes applications et marche sans connexion. Rien d'autre à télécharger."),
       etapes("Dans Chrome, touche les trois points en haut à droite.", "Choisis « Ajouter à l'écran d'accueil ».", "Touche « Installer ».")));
   else
     sections.push(h("section", {}, h("p", {}, "Vise ce code avec l'appareil photo de ton téléphone."), codeQR(), h("p", { class: "note centre" }, ADRESSE)));
@@ -808,7 +808,7 @@ function installer() {
       h("p", {}, "Le même jeu, si tu préfères un fichier."),
       etapes("Télécharge le fichier. Chrome met en garde contre tous les fichiers APK : c'est à toi de confirmer.", "Ouvre-le, et autorise Chrome à installer des applications si Android le demande.",
         "Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK. Préfère alors la première méthode."),
-      h("a", { class: "bouton second", href: APK }, "Télécharger Dolos.apk")));
+      h("a", { class: "bouton second", href: APK }, "Télécharger Mytho.apk")));
   return [barre(discret("Retour", retour)), titre("Installer"), ...sections];
 }
 
@@ -820,7 +820,7 @@ function partager() {
     codeQR(),
     h("p", { class: "note centre" }, ADRESSE),
     navigator.share && principal("Envoyer le lien", () =>
-      navigator.share({ title: "Dolos, le jeu de l'imposteur", url: `https://${ADRESSE}/` }).catch(() => { /* annulé */ })),
+      navigator.share({ title: "Mytho, le jeu de l'imposteur", url: `https://${ADRESSE}/` }).catch(() => { /* annulé */ })),
     copierAdresse(),
   ];
 }
@@ -857,22 +857,22 @@ function motsEnJeu() {
 /* Mise à jour. Installé depuis le navigateur, le jeu se met à jour seul et le bouton ne fait qu'avancer l'heure.
    L'application Android, elle, va voir sur GitHub, et seulement quand on appuie. */
 let maj = { etat: "repos" };
-window.dolosMaj = (reponse) => {
+window.mythoMaj = (reponse) => {
   maj = reponse;
   if (ecran.nom === "reglages") rafraichir();
 };
 
 async function chercherMiseAJour() {
-  window.dolosMaj({ etat: "cherche" });
-  if (DANS_ANDROID) return window.DolosAndroid.chercherMiseAJour();
+  window.mythoMaj({ etat: "cherche" });
+  if (DANS_ANDROID) return window.MythoAndroid.chercherMiseAJour();
   if (versionPrete) return location.reload();
   try {
     if (!navigator.onLine) throw new Error("hors connexion");
     const sw = await navigator.serviceWorker.getRegistration();
     await sw.update();
-    window.dolosMaj({ etat: sw.installing || sw.waiting ? "telecharge" : "ajour" });
+    window.mythoMaj({ etat: sw.installing || sw.waiting ? "telecharge" : "ajour" });
   } catch {
-    window.dolosMaj({ etat: "echec", raison: "Impossible de vérifier. Es-tu connecté à Internet ?" });
+    window.mythoMaj({ etat: "echec", raison: "Impossible de vérifier. Es-tu connecté à Internet ?" });
   }
 }
 
@@ -880,13 +880,13 @@ function miseAJour() {
   const chercher = (texte = "Chercher une mise à jour") => bouton(texte, chercherMiseAJour, { class: "second", id: "maj" });
   const dire = (texte) => h("p", { role: "status" }, texte);
   return h("div", { class: "maj" }, ...{
-    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Dolos se connecte à GitHub à ce moment-là, et jamais autrement.")],
+    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Mytho se connecte à GitHub à ce moment-là, et jamais autrement.")],
     cherche: () => [dire("Recherche en cours…")],
-    ajour: () => [dire("Dolos est à jour."), chercher("Chercher encore")],
+    ajour: () => [dire("Mytho est à jour."), chercher("Chercher encore")],
     disponible: () => [dire(`La version ${maj.version} est disponible.`),
-      principal(`Installer la version ${maj.version}`, () => { window.dolosMaj({ etat: "telecharge" }); window.DolosAndroid.installerMiseAJour(); }, { id: "maj" })],
+      principal(`Installer la version ${maj.version}`, () => { window.mythoMaj({ etat: "telecharge" }); window.MythoAndroid.installerMiseAJour(); }, { id: "maj" })],
     telecharge: () => [dire("Téléchargement en cours…")],
-    confirme: () => [dire("Android te demande de confirmer, puis Dolos se ferme : rouvre-le, tout est gardé."), chercher("Chercher encore")],
+    confirme: () => [dire("Android te demande de confirmer, puis Mytho se ferme : rouvre-le, tout est gardé."), chercher("Chercher encore")],
     echec: () => [dire(maj.raison), chercher("Réessayer")],
   }[maj.etat]());
 }
@@ -960,8 +960,9 @@ function regles() {
       `Les citoyens gagnent quand tous leurs adversaires sont sortis : ${citoyen} points chacun, même éliminés.`,
       `Les imposteurs gagnent s'il ne reste qu'un citoyen. Ceux qui sont encore en jeu marquent ${imposteur} points, ou ${blanc} s'ils n'avaient pas de mot.`,
       `Un joueur sans mot qui se fait éliminer peut encore deviner celui des citoyens. S'il le trouve, il gagne seul et marque ${blanc} points.`),
-    partieDe("Pourquoi Dolos",
-      "Dans une fable de Phèdre, Prométhée modèle la statue de la Vérité. Son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. Le mensonge ressemble à la vérité, et il ne tient pas debout."),
+    partieDe("Pourquoi Mytho",
+      "Un mytho, c'est quelqu'un qui invente. En grec, mythos veut dire la parole, puis le récit : celui qu'on croit, ou pas.",
+      "Les personnages sont des idoles des Cyclades. La rose vient d'une fable de Phèdre : Prométhée modèle la statue de la Vérité, son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. Le mensonge ressemble à la vérité, et il ne tient pas debout."),
     h("p", { class: "note" }, `Version ${VERSION}, ${total} paires de mots. Vos prénoms et vos mots restent dans votre téléphone : ni compte, ni publicité, ni statistiques. Logiciel libre, `,
       h("a", { href: SOURCES, target: "_blank", rel: "noopener" }, "code source sur GitHub"), "."),
   ];

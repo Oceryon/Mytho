@@ -192,7 +192,7 @@ test("le jeu s'ouvre sans connexion", async ({ page, context, browserName }) => 
   await page.reload();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Dolos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mytho" })).toBeVisible();
   await page.getByRole("button", { name: "Règles" }).click();
   await expect(page.getByRole("heading", { name: "Qui gagne" })).toBeVisible();
 });

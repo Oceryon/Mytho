@@ -4,6 +4,7 @@
 
 Le 25 décembre 2026.
 
+- Le jeu s'appelle maintenant Mytho. La version 1.0.0 portait le nom de Dolos.
 - Un écran Réglages qui réunit tout : version du jeu, rôles, catégories, minuteur, apparence claire ou sombre, son, vibrations, remise à zéro. On y voit le nombre de mots.
 - Application Android : « Chercher une mise à jour » trouve la dernière version, la télécharge et l'installe. Elle demande pour cela l'accès à Internet et le droit d'installer des applications, et ne s'en sert que quand on appuie.
 - Trois catégories de plus (Fêtes et traditions, Autour du monde, Écrans et musique) : 562 paires de mots.

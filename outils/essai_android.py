@@ -41,7 +41,7 @@ def ecarter_alerte(xml):
     m = re.search(r"text=\"([^\"]*) (?:isn't responding|keeps stopping)\"", xml)
     if not m:
         return False
-    if "Dolos" in m[1]:
+    if "Mytho" in m[1]:
         photo("plantage")
         sys.exit(f"L'application est en panne : {m[0]}")
     print("Fenêtre du système écartée :", m[1])

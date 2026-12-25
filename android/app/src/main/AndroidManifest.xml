@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/icone"
         android:label="@string/nom"
-        android:theme="@style/Dolos">
+        android:theme="@style/Mytho">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection"

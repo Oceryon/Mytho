@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
         vue.getSettings().setAllowContentAccess(false);
         vue.getSettings().setBlockNetworkLoads(true);
         vue.setWebViewClient(new Embarque());
-        vue.addJavascriptInterface(new Pont(), "DolosAndroid");
+        vue.addJavascriptInterface(new Pont(), "MythoAndroid");
 
         FrameLayout cadre = new FrameLayout(this);
         cadre.addView(vue);
@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
 
     /** Le jeu recule d'un écran ; à l'accueil, on sort. */
     private void retour() {
-        vue.evaluateJavascript("Boolean(window.dolosRetour && window.dolosRetour())", recule -> {
+        vue.evaluateJavascript("Boolean(window.mythoRetour && window.mythoRetour())", recule -> {
             if (!"true".equals(recule)) finish();
         });
     }
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Dit au jeu où en est la mise à jour ; voir dolosMaj dans app.js. */
+    /** Dit au jeu où en est la mise à jour ; voir mythoMaj dans app.js. */
     static void repondre(String etat, String version, String raison) {
         MainActivity a = ouverte;
         if (a == null) return;
@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
             return;
         }
         a.runOnUiThread(() -> {
-            if (ouverte == a) a.vue.evaluateJavascript("window.dolosMaj(" + r + ")", null);
+            if (ouverte == a) a.vue.evaluateJavascript("window.mythoMaj(" + r + ")", null);
         });
     }
 

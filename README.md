@@ -1,20 +1,20 @@
-<p align="center"><img src="app/icones/partage.png" width="640" alt="Dolos. Un téléphone, un mot, un menteur."></p>
+<p align="center"><img src="app/icones/partage.png" width="640" alt="Mytho. Un téléphone, un mot, un menteur."></p>
 
-# Dolos, le jeu de l'imposteur
+# Mytho, le jeu de l'imposteur
 
 Tout le monde regarde son mot en secret, et presque tout le monde a le même. Chacun donne un indice, puis on vote : qui ment ?
 
 Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans compte, sans publicité, sans connexion.
 
-**[Jouer tout de suite](https://oceryon.github.io/Dolos/)** ou **[télécharger l'application Android](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk)**
+**[Jouer tout de suite](https://oceryon.github.io/Mytho/)** ou **[télécharger l'application Android](https://github.com/Oceryon/Mytho/releases/latest/download/Mytho.apk)**
 
 ![L'accueil, le mot secret, le vote, un imposteur démasqué et le classement](docs/images/ecrans.png)
 
 ## Installer
 
-- **iPhone et iPad** : ouvrir [oceryon.github.io/Dolos](https://oceryon.github.io/Dolos/) dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
+- **iPhone et iPad** : ouvrir [oceryon.github.io/Mytho](https://oceryon.github.io/Mytho/) dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
 - **Android, sans rien télécharger** : ouvrir la même adresse dans Chrome, puis « Installer l'application ».
-- **Android, avec le fichier APK** : dans Chrome, télécharger [Dolos.apk](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent. Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK : préférer la méthode précédente.
+- **Android, avec le fichier APK** : dans Chrome, télécharger [Mytho.apk](https://github.com/Oceryon/Mytho/releases/latest/download/Mytho.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent. Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK : préférer la méthode précédente.
 
 Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari.
 
@@ -40,7 +40,9 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Pourquoi ce nom
 
-Dans une fable de Phèdre, Prométhée modèle la statue de la Vérité. Son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. C'est tout le jeu : un mensonge qui ressemble à la vérité et qui ne tient pas debout. Les personnages sont des idoles des Cyclades, ces figurines de marbre au visage lisse. La rose est une copie : regardez ses pieds.
+Un mytho, c'est quelqu'un qui invente. En grec, *mythos* veut dire la parole, puis le récit : celui qu'on croit, ou pas.
+
+Les personnages sont des idoles des Cyclades, ces figurines de marbre au visage lisse. La rose vient d'une fable de Phèdre : Prométhée modèle la statue de la Vérité, son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. C'est tout le jeu : un mensonge qui ressemble à la vérité et qui ne tient pas debout.
 
 ## Pour les développeurs
 
@@ -73,4 +75,4 @@ npm run empreinte   # après tout changement dans app/
 
 [GPL-3.0 ou ultérieure](LICENSE). Police [Bricolage Grotesque](app/polices/LICENCE-bricolage.txt), sous licence OFL.
 
-Dolos est un projet indépendant, sans lien avec les autres jeux du même genre.
+Mytho est un projet indépendant, sans lien avec les autres jeux du même genre.

@@ -2,7 +2,7 @@
 import { CATEGORIES, MES_MOTS } from "./mots.js";
 import { JOUEURS_MAX } from "./moteur.js";
 
-const CLE = "dolos.1";
+const CLE = "dolos.1"; // premier nom du jeu, gardé pour ne pas perdre ce qui est déjà enregistré
 /** Les catégories de la version 1.0.0, qui n'enregistrait pas encore leur liste. */
 const PREMIERES = ["table", "animaux", "maison", "lieux", "metiers", "loisirs", "culture", "nature", "quotidien", "objets", "enfants"];
 

@@ -1,6 +1,6 @@
 // Garde tout le jeu dans le téléphone pour qu'il marche sans connexion.
 // Les deux constantes sont écrites par outils/empreinte.js, ne pas les modifier à la main.
-const EMPREINTE = "5f6aae40fdae";
+const EMPREINTE = "6dd35656cba5";
 const FICHIERS = [
   "./",
   "app.js",
@@ -19,7 +19,7 @@ const FICHIERS = [
   "style.css"
 ];
 
-const CACHE = "dolos-" + EMPREINTE;
+const CACHE = "mytho-" + EMPREINTE;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -32,7 +32,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((noms) => Promise.all(noms.filter((n) => n.startsWith("dolos-") && n !== CACHE).map((n) => caches.delete(n))))
+      .then((noms) => Promise.all(noms.filter((n) => n.startsWith("mytho-") && n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });

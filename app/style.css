@@ -229,8 +229,8 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 
 /* Discussion */
 .ordre { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; counter-reset: tour; }
-.ordre li { counter-increment: tour; display: flex; align-items: center; min-height: 2.75rem; padding: 0 1rem 0 .375rem; border-radius: 1.4rem; background: var(--surface); font-weight: 650; }
-.ordre li::before { content: counter(tour); display: grid; place-content: center; width: 2rem; height: 2rem; margin-right: .5rem; border-radius: 50%; background: var(--filet); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.ordre li { counter-increment: tour; display: flex; align-items: center; min-height: 2.75rem; max-width: 100%; padding: .25rem 1rem .25rem .375rem; border-radius: 1.4rem; background: var(--surface); font-weight: 650; line-height: 1.15; overflow-wrap: anywhere; }
+.ordre li::before { content: counter(tour); flex: none; display: grid; place-content: center; width: 2rem; height: 2rem; margin-right: .5rem; border-radius: 50%; background: var(--filet); font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .ordre li:first-child { background: var(--choix); color: var(--sur-choix); }
 .ordre li:first-child::before { background: var(--citron); color: var(--marine); }
 .minuteur { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 1.125rem; padding: .75rem .75rem .75rem 1.25rem; }

@@ -198,8 +198,12 @@ test("rien ne déborde, même sur un petit écran avec les mots les plus longs",
   await page.setViewportSize({ width: 320, height: 568 });
   const noms = ["Maximilien-Hugo", "Anne-Charlotte", "Wwwwwwwwwwwwwwww"];
   await preparer(page, noms);
-  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  expect(await deborde()).toBe(false);
+  // Rend les éléments fautifs, pour savoir où chercher. On compare à 320 et pas à innerWidth :
+  // un téléphone élargit la page en silence quand quelque chose dépasse, et innerWidth avec.
+  const deborde = () => page.evaluate(() => [...document.querySelectorAll("main *:not(.rangee *)")]
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.right > 320.5 || r.left < -0.5; })
+    .map((e) => `${e.tagName}.${e.className} : ${e.textContent.slice(0, 40)}`));
+  expect(await deborde()).toEqual([]);
   await page.evaluate(() => {
     const e = JSON.parse(localStorage.getItem("dolos.1"));
     e.mesMots = [["Conducteur de bus", "La Belle au bois dormant"]];
@@ -212,10 +216,10 @@ test("rien ne déborde, même sur un petit écran avec les mots les plus longs",
   await page.getByRole("button", { name: "Maintiens pour voir" }).hover();
   await page.mouse.down();
   await expect(page.locator(".carte .mot")).toBeVisible();
-  expect(await deborde()).toBe(false);
+  expect(await deborde()).toEqual([]);
   await page.mouse.up();
   await lireLesMots(page, noms);
-  expect(await deborde()).toBe(false);
+  expect(await deborde()).toEqual([]);
   await eliminer(page, noms[2]);
-  expect(await deborde()).toBe(false);
+  expect(await deborde()).toEqual([]);
 });

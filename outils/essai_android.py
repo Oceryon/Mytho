@@ -237,7 +237,16 @@ for _ in range(40):
 else:
     photo("echec")
     sys.exit("La version installée n'a pas changé")
-adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+# Android ferme l'application pour la remplacer, parfois juste après avoir annoncé la nouvelle version :
+# une ouverture trop rapide est emportée avec elle. On rouvre, comme un joueur, et verifier_sante() dit si c'était une panne.
+for _ in range(4):
+    adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+    limite = time.time() + 15
+    while time.time() < limite and not (ouvert := zone(ecran(), "Nouvelle partie")):
+        time.sleep(1)
+    if ouvert:
+        break
+    print("Rouverte trop tôt :", adb("logcat", "-d", "-b", "events", "-e", PAQUET).decode("utf-8", "replace")[-1500:])
 trouver("Nouvelle partie")
 verifier_sante()
 print("Mise à jour proposée à l'ouverture et faite depuis l'accueil, de 0.9.0 à", version())

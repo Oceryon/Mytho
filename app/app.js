@@ -1,9 +1,10 @@
 import * as moteur from "./moteur.js";
 import { CATEGORIES, MES_MOTS, nomCategorie } from "./mots.js";
 import { charger, enregistrer, toutEffacer } from "./memoire.js";
+import { coder, lirePaires, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
@@ -48,13 +49,14 @@ const de = (nom) => (/^[aeiouyhàâéèêëîïôöùûü]/i.test(nom) ? "d'" : 
 const grandMot = (texte, classe) => h("span", { class: classe, style: `--largeur:${largeur(texte)}` }, texte);
 
 const ECRANS = {
-  accueil, preparation, distribution, discussion, oubli, vote, revelation, fin, regles, mesMots, installer, partager, reglages,
+  accueil, preparation, distribution, discussion, oubli, vote, urne, depouillement, revelation, fin,
+  regles, decouvrir, palmares, mesMots, recevoir, installer, partager, reglages,
 };
-const EN_JEU = ["distribution", "discussion", "vote", "revelation", "fin"];
+const EN_JEU = ["distribution", "discussion", "vote", "urne", "depouillement", "revelation", "fin"];
 /** Couleur du fond : bleu quand un secret circule ou que les citoyens l'emportent, rose pour l'imposteur. */
 function ton() {
   const p = etat.partie;
-  if (["accueil", "distribution"].includes(ecran.nom) || (ecran.nom === "oubli" && ecran.joueur !== undefined)) return "bleu";
+  if (["accueil", "distribution"].includes(ecran.nom) || (ecran.nom === "decouvrir" && !ecran.etape) || (ecran.nom === "oubli" && ecran.joueur !== undefined)) return "bleu";
   if (ecran.nom === "fin") return p.gagnants === "citoyens" ? "bleu" : "rose";
   if (suspense()) return "clair";
   if (ecran.nom === "revelation") return { citoyen: "bleu", imposteur: "rose", blanc: "clair" }[figure(p.joueurs[p.dernierElimine].role, p.mode)];
@@ -110,7 +112,7 @@ function rafraichir() {
 /** Bouton « retour » du téléphone. Répond faux quand il n'y a plus qu'à sortir. */
 function retour() {
   if (ecran.nom === "accueil") return false;
-  aller(ecran.nom === "vote" || ecran.nom === "oubli" ? "discussion" : ecran.de ?? "accueil");
+  aller(["vote", "urne", "depouillement", "oubli"].includes(ecran.nom) ? "discussion" : ecran.de ?? "accueil");
   return true;
 }
 window.mythoRetour = retour;
@@ -137,17 +139,27 @@ let audio = null;
 function preparerSon() {
   try { audio ??= new AudioContext(); audio.resume(); } catch { audio = null; }
 }
-function sonner() {
-  if (!audio || !etat.son) return;
-  [0, 0.25, 0.5].forEach((t, i) => {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = [660, 660, 440][i];
-    g.gain.setValueAtTime(0.25, audio.currentTime + t);
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.22);
-    o.connect(g).connect(audio.destination);
-    o.start(audio.currentTime + t);
-    o.stop(audio.currentTime + t + 0.24);
-  });
+function note(frequence, depart, duree, volume = 0.2, onde = "sine", arrivee = frequence) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + depart;
+  o.type = onde;
+  o.frequency.setValueAtTime(frequence, t);
+  o.frequency.exponentialRampToValueAtTime(arrivee, t + duree);
+  g.gain.setValueAtTime(volume, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + duree);
+  o.connect(g).connect(audio.destination);
+  o.start(t);
+  o.stop(t + duree + 0.02);
+}
+/** Tout est calculé sur place : aucun fichier de son à garder. */
+const SONS = {
+  minuteur: () => [660, 660, 440].forEach((f, i) => note(f, i * 0.25, 0.22, 0.25)),
+  suspense: () => [0, 0.5, 0.92, 1.24].forEach((t, i) => note(110, t, 0.2, 0.35 + i * 0.05, "triangle", 48)),
+  citoyen: () => [392, 330].forEach((f, i) => note(f, i * 0.2, 0.4, 0.16, "triangle")),
+  adversaire: () => [523, 659, 784].forEach((f, i) => note(f, i * 0.09, 0.35, 0.16, "triangle")),
+  victoire: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.13, i === 3 ? 0.8 : 0.3, 0.16, "triangle")),
+};
+function jouer(son) {
+  if (audio && etat.son) SONS[son]();
 }
 
 /* ---------- Vocabulaire ---------- */
@@ -175,6 +187,9 @@ addEventListener("beforeinstallprompt", (e) => {
 
 const installe = () => DANS_ANDROID || matchMedia("(display-mode: standalone)").matches || Boolean(navigator.standalone);
 
+/** Personne n'a encore joué sur ce téléphone. */
+const nouveauVenu = () => !etat.guide && !etat.joueurs.length && !etat.palmares.joueurs.length;
+
 function accueil() {
   const enCours = etat.partie && !etat.partie.gagnants;
   return [
@@ -186,18 +201,22 @@ function accueil() {
     h("div", { class: "mur" },
       enCours && principal("Reprendre la partie", () => aller(etat.ecran.nom, etat.ecran)),
       bouton("Nouvelle partie", () => aller("preparation"), { class: enCours ? "second" : "principal" }),
+      nouveauVenu() && bouton("Première fois ? Fais un essai", () => aller("decouvrir"), { class: "second" }),
       h("div", { class: "deux" },
         discret("Réglages", () => aller("reglages")),
         discret("Règles", () => aller("regles")),
         discret("Partager", () => aller("partager"))),
-      !installe() && discret("Installer l'application", () => aller("installer"))),
+      h("div", { class: "deux" },
+        etat.palmares.joueurs.length > 0 && discret("Palmarès", () => aller("palmares")),
+        !installe() && discret("Installer", () => aller("installer")))),
   ];
 }
 
 /* ---------- Préparation ---------- */
 
 let messageJoueur = "";
-let retrait = null; // dernier joueur retiré, pour pouvoir revenir en arrière
+let retrait = null; // la table d'avant, pour pouvoir revenir en arrière
+const garderAvant = (texte) => { retrait = { texte, joueurs: [...etat.joueurs], partie: etat.partie, ecran: etat.ecran }; };
 
 const composition = () => {
   const n = Math.max(etat.joueurs.length, moteur.JOUEURS_MIN);
@@ -250,7 +269,7 @@ function ligneJoueur(joueur, i) {
       rafraichir();
     }, { class: "rond", "aria-label": `Monter ${joueur.nom} d'une place` }),
     bouton("×", () => {
-      retrait = { joueur, i, partie: etat.partie, ecran: etat.ecran };
+      garderAvant(`${joueur.nom} quitte la table.`);
       messageJoueur = "";
       etat.joueurs.splice(i, 1);
       changementDeTable();
@@ -360,6 +379,41 @@ const minuterie = () => repliable("minuteur", "Minuteur", etat.minuteur ? `${eta
   choix("minuteur", "Minuteur de discussion", [[0, "Sans"], [1, "1 min"], [2, "2 min"], [3, "3 min"], [5, "5 min"]],
     etat.minuteur, (v) => { etat.minuteur = v; }, "segments"));
 
+const modeDeVote = () => repliable("vote", "Vote", etat.vote === "secret" ? "Secret" : "À main levée",
+  choix("vote", "Façon de voter", [
+    ["main", "À main levée", "Vous pointez tous quelqu'un du doigt."],
+    ["secret", "Secret", "Le téléphone passe, puis il compte les voix."],
+  ], etat.vote, (v) => { etat.vote = v; }, "cartes"));
+
+/** Ceux qui jouent souvent ensemble : un appui et ils sont assis. */
+function tables() {
+  const nom = h("input", { id: "nom-table", maxlength: "20", placeholder: "Famille, bureau…", "aria-label": "Nom de la table à garder", autocomplete: "off", enterkeyhint: "done" });
+  const garder = (e) => {
+    e.preventDefault();
+    const n = nom.value.trim().replace(/\s+/g, " ");
+    if (!n) return nom.focus();
+    etat.tables = [{ nom: n, joueurs: etat.joueurs.map((j) => j.nom) },
+      ...etat.tables.filter((t) => t.nom.toLowerCase() !== n.toLowerCase())];
+    rafraichir();
+  };
+  const asseoir = (t) => {
+    garderAvant(`« ${t.nom} » est à table.`);
+    if (!etat.joueurs.length) retrait = null;
+    messageJoueur = "";
+    etat.joueurs = t.joueurs.map((j) => ({ nom: j, points: 0 }));
+    changementDeTable();
+    deplies.delete("tables");
+    rafraichir();
+    scrollTo(0, 0);
+  };
+  return repliable("tables", "Tables gardées", etat.tables.length ? String(etat.tables.length) : "Aucune",
+    etat.tables.length > 0 && h("ul", { class: "joueurs tables" }, etat.tables.map((t, i) => h("li", {},
+      bouton(h("span", {}, h("strong", {}, t.nom), h("small", {}, t.joueurs.join(", "))), () => asseoir(t), { "aria-label": `Asseoir ${t.nom}` }),
+      bouton("×", () => { etat.tables.splice(i, 1); rafraichir(); }, { class: "rond", "aria-label": `Oublier la table ${t.nom}` })))),
+    etat.joueurs.length >= moteur.JOUEURS_MIN && h("p", { class: "note" }, "Garde les joueurs assis en ce moment :"),
+    etat.joueurs.length >= moteur.JOUEURS_MIN && h("form", { class: "ajout", onsubmit: garder }, nom, h("button", { class: "second" }, "Garder")));
+}
+
 function distribuer() {
   retrait = null;
   const { paire, vues } = moteur.choisirPaire(pairesChoisies(), etat.vues);
@@ -371,6 +425,7 @@ function distribuer() {
 
 function preparation() {
   const n = etat.joueurs.length;
+  if (!n && etat.tables.length) deplies.add("tables");
   const manque = moteur.JOUEURS_MIN - n;
   const pret = manque <= 0 && pairesChoisies().length > 0;
   const nouveau = h("input", {
@@ -388,22 +443,22 @@ function preparation() {
         onsubmit: (e) => { e.preventDefault(); ajouterJoueur(nouveau.value); },
       }, nouveau, h("button", { class: "second" }, "Ajouter")),
       h("p", { class: "alerte", role: "status" }, messageJoueur),
-      retrait && h("div", { class: "retrait", role: "status" }, h("span", {}, `${retrait.joueur.nom} quitte la table.`),
+      retrait && h("div", { class: "retrait", role: "status" }, h("span", {}, retrait.texte),
         discret("Annuler", () => {
-          etat.joueurs.splice(retrait.i, 0, retrait.joueur);
-          etat.partie = retrait.partie;
-          etat.ecran = retrait.ecran;
+          const { joueurs, partie, ecran: reprise } = retrait;
+          Object.assign(etat, { joueurs, partie, ecran: reprise });
           retrait = null;
           rafraichir();
         }, { id: "annuler" })),
       etat.joueurs.some((j) => j.points) && discret("Remettre les points à zéro", () => {
         etat.joueurs.forEach((j) => { j.points = 0; });
         rafraichir();
-      })),
+      }),
+      (n >= moteur.JOUEURS_MIN || etat.tables.length > 0) && h("div", { class: "groupe" }, tables())),
     h("section", {},
       h("h2", {}, "Version du jeu"),
       versionDuJeu()),
-    h("section", { class: "groupe" }, roles(), categories(), minuterie()),
+    h("section", { class: "groupe" }, roles(), categories(), minuterie(), modeDeVote()),
     h("div", { class: "pied" },
       principal(manque > 0 ? `Encore ${pluriel(manque, "joueur")}`
         : pret ? "Distribuer les mots" : "Choisis au moins une catégorie", distribuer, { disabled: !pret })),
@@ -412,10 +467,8 @@ function preparation() {
 
 /* ---------- Distribution : maintenir pour voir ---------- */
 
-/** Le mot n'est à l'écran que pendant l'appui. `fait` est appelé après la première lecture. */
-function voirMot(i, fait) {
-  const p = etat.partie;
-  const { mot, indice } = moteur.carte(p, i);
+/** Le mot n'est à l'écran que pendant l'appui. `fait` est appelé après chaque lecture. */
+function voirMot({ mot, indice }, fait) {
   const zone = h("div", { class: "carte", "aria-live": "assertive" });
   const fenetre = h("div", { class: "fenetre" }, zone, h("div", { class: "volet g" }), h("div", { class: "volet d" }));
   let visible = false;
@@ -426,7 +479,7 @@ function voirMot(i, fait) {
     fenetre.classList.add("ouverte");
     zone.replaceChildren(...(mot
       ? [h("small", {}, "Ton mot"), grandMot(mot, "mot")]
-      : [h("small", {}, "Tu n'as pas de mot"), grandMot(nomRole("blanc", p.mode), "mot"),
+      : [h("small", {}, "Tu n'as pas de mot"), grandMot(nomRole("blanc", etat.partie.mode), "mot"),
         h("p", {}, indice ? `La catégorie : ${nomCategorie(indice).toLowerCase()}.` : "Écoute, improvise, et devine le mot des autres.")]));
     tenir(zone);
     vibrer(15);
@@ -470,7 +523,7 @@ function distribution({ joueur }) {
   // Le bouton n'arrive qu'après la première lecture. Il est ajouté, pas seulement rendu visible :
   // sinon les lecteurs d'écran d'Android ne le voient jamais.
   const place = h("div", { class: "place" });
-  const { fenetre, pave } = voirMot(joueur, () => {
+  const { fenetre, pave } = voirMot(moteur.carte(etat.partie, joueur), () => {
     if (suite.isConnected) return;
     place.append(suite);
     racine.classList.add("lu");
@@ -519,7 +572,7 @@ function minuteur(minutes) {
       arreter();
       commande.textContent = "Relancer";
       vibrer([200, 100, 200, 100, 400]);
-      sonner();
+      jouer("minuteur");
     }, 200);
     montrer();
   }
@@ -544,7 +597,7 @@ function discussion() {
     h("ol", { class: "ordre" }, ordre.map((i) => h("li", {}, p.joueurs[i].nom))),
     etat.minuteur > 0 && minuteur(etat.minuteur),
     h("div", { class: "pied" },
-      principal("Passer au vote", () => aller("vote")),
+      principal("Passer au vote", () => (etat.vote === "secret" ? aller("urne", { voix: [] }) : aller("vote"))),
       discret("Mot oublié ou inconnu", () => aller("oubli"))),
   ];
 }
@@ -563,7 +616,7 @@ function oubli({ joueur }) {
         h("p", {}, "Ne dites pas lequel. On repart avec d'autres mots et d'autres rôles, sans toucher aux points."),
         bouton("Distribuer d'autres mots", distribuer, { class: "second" })),
     ];
-  const { fenetre, pave } = voirMot(joueur);
+  const { fenetre, pave } = voirMot(moteur.carte(p, joueur));
   return [
     barre(discret("Retour", revenir)),
     h("p", { class: "passe" }, "Le téléphone est pour"),
@@ -575,45 +628,102 @@ function oubli({ joueur }) {
 
 /* ---------- Vote et révélation ---------- */
 
+/** Boutons radio des joueurs qu'on peut désigner ; `designer` reçoit celui qu'on touche. */
+const candidats = (joueurs, titre, designer) =>
+  h("div", { class: "candidats", role: "radiogroup", "aria-label": titre }, joueurs.map((j) => h("label", {},
+    h("input", { type: "radio", name: "elu", onchange: () => designer(j) }), h("span", {}, j.nom))));
+
+function sortir(i) {
+  preparerSon();
+  etat.partie = moteur.eliminer(etat.partie, i);
+  compterLesPoints();
+  jouer(calme.matches ? sonDuRole() : "suspense");
+  aller("revelation");
+}
+const sonDuRole = () => (etat.partie.joueurs[etat.partie.dernierElimine].role === "citoyen" ? "citoyen" : "adversaire");
+
+const personneNeSort = () => {
+  etat.partie = moteur.mancheSuivante(etat.partie);
+  aller("discussion");
+};
+
 function vote() {
   const p = etat.partie;
   let elu = null;
-  const valider = bouton("Désigne quelqu'un", () => {
-    etat.partie = moteur.eliminer(p, elu);
-    compterLesPoints();
-    aller("revelation");
-  }, { class: "principal", disabled: true });
+  const valider = bouton("Désigne quelqu'un", () => sortir(elu), { class: "principal", disabled: true });
   return [
     barre(discret("Retour", () => aller("discussion")), h("span", {}, `Manche ${p.manche}`)),
     titre("Qui est éliminé ?"),
     h("p", {}, "Comptez jusqu'à trois et pointez tous quelqu'un du doigt."),
-    h("div", { class: "candidats", role: "radiogroup", "aria-label": "Joueur éliminé" },
-      moteur.vivants(p).map((j) => h("label", {},
-        h("input", {
-          type: "radio", name: "elu", onchange: () => {
-            elu = j.i;
-            valider.disabled = false;
-            valider.classList.add("danger");
-            valider.textContent = `Éliminer ${j.nom}`;
-          },
-        }), h("span", {}, j.nom)))),
-    h("div", { class: "pied" }, valider,
-      discret("Égalité, personne ne sort", () => {
-        etat.partie = moteur.mancheSuivante(p);
-        aller("discussion");
-      })),
+    candidats(moteur.vivants(p), "Joueur éliminé", (j) => {
+      elu = j.i;
+      valider.disabled = false;
+      valider.classList.add("danger");
+      valider.textContent = `Éliminer ${j.nom}`;
+    }),
+    h("div", { class: "pied" }, valider, discret("Égalité, personne ne sort", personneNeSort)),
+  ];
+}
+
+/** Vote secret : le téléphone passe. `voix` contient les choix déjà faits, `parmi` les ex aequo d'un second tour. */
+function urne({ voix, parmi }) {
+  const vivants = moteur.vivants(etat.partie);
+  const votant = vivants[voix.length];
+  let choisi = null;
+  const valider = principal("Choisis quelqu'un", () => {
+    const suite = [...voix, choisi];
+    aller(suite.length < vivants.length ? "urne" : "depouillement", { voix: suite, parmi });
+  }, { disabled: true });
+  return [
+    barre(discret("Annuler", () => aller("discussion")), h("span", {}, `${voix.length + 1} sur ${vivants.length}`)),
+    h("p", { class: "passe" }, "Le téléphone est pour"),
+    h("h1", { tabindex: "-1" }, grandMot(votant.nom, "nom")),
+    h("p", {}, parmi ? "Second tour, entre les ex aequo. Personne ne verra ton choix." : "Qui ment, d'après toi ? Personne ne verra ton choix."),
+    candidats(vivants.filter((j) => j.i !== votant.i && (!parmi || parmi.includes(j.i))), "Ton vote", (j) => {
+      choisi = j.i;
+      valider.disabled = false;
+      valider.textContent = `Voter contre ${j.nom}`;
+    }),
+    h("div", { class: "pied" }, valider),
+  ];
+}
+
+const enumerer = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0]);
+
+function depouillement({ voix, parmi }) {
+  const p = etat.partie;
+  const { compte, tete } = moteur.depouiller(voix);
+  const nom = (i) => p.joueurs[i].nom;
+  const egalite = tete.length > 1;
+  return [
+    barre(discret("Annuler", () => aller("discussion")), h("span", {}, `Manche ${p.manche}`)),
+    titre(egalite ? "Égalité" : "Le vote est fait"),
+    h("p", {}, egalite ? `${enumerer(tete.map(nom))} ont ${compte[0][1]} voix chacun.` : `${nom(tete[0])} est le plus désigné.`),
+    h("ol", { class: "voix" }, compte.map(([i, n]) => h("li", { class: tete.includes(i) && "tete" },
+      h("strong", {}, nom(i)), h("span", {}, `${n} voix`), h("i", { style: `--part:${n / compte[0][1]}` })))),
+    h("div", { class: "pied" },
+      !egalite && principal(`Éliminer ${nom(tete[0])}`, () => sortir(tete[0]), { class: "principal danger" }),
+      egalite && !parmi && principal("Voter entre eux", () => aller("urne", { voix: [], parmi: tete })),
+      egalite && (parmi ? principal : discret)("Personne ne sort", personneNeSort)),
   ];
 }
 
 function compterLesPoints() {
   if (!etat.partie.gagnants) return;
   moteur.pointsDeLaPartie(etat.partie).forEach((pts, i) => { etat.joueurs[i].points += pts; });
+  etat.palmares = moteur.inscrire(etat.palmares, etat.partie);
+}
+
+function versLaFin() {
+  preparerSon();
+  jouer("victoire");
+  aller("fin");
 }
 
 function trancher(trouve) {
   etat.partie = moteur.deviner(etat.partie, trouve);
   compterLesPoints();
-  if (etat.partie.gagnants) aller("fin");
+  if (etat.partie.gagnants) versLaFin();
   else {
     etat.partie = moteur.mancheSuivante(etat.partie);
     aller("discussion");
@@ -649,7 +759,7 @@ function revelation() {
   const p = etat.partie;
   const j = p.joueurs[p.dernierElimine];
   if (suspense()) {
-    const attente = setTimeout(() => { vibrer(60); aller("revelation", { vu: true }); }, 1600);
+    const attente = setTimeout(() => { vibrer(60); jouer(sonDuRole()); aller("revelation", { vu: true }); }, 1600);
     menage.push(() => clearTimeout(attente));
     return [
       barre(quitter(), h("span", {}, `Manche ${p.manche}`)),
@@ -668,7 +778,7 @@ function revelation() {
       : !p.gagnants && h("p", {}, `Encore ${pluriel(restants, "adversaire")} à démasquer.`),
     rangee([figure(j.role, p.mode)]),
     !devine && h("div", { class: "pied" }, p.gagnants
-      ? principal("Voir le résultat", () => aller("fin"))
+      ? principal("Voir le résultat", versLaFin)
       : principal("Manche suivante", () => {
         etat.partie = moteur.mancheSuivante(p);
         aller("discussion");
@@ -707,7 +817,112 @@ function fin() {
         h("td", {}, String(j.total))))))),
     h("div", { class: "pied" },
       principal("Rejouer", distribuer, { disabled: pairesChoisies().length === 0 }),
-      discret("Changer la table ou les réglages", () => aller("preparation"))),
+      h("div", { class: "deux" },
+        discret("Table et réglages", () => aller("preparation")),
+        discret("Palmarès", () => aller("palmares", { de: "fin" })))),
+  ];
+}
+
+/* ---------- Palmarès ---------- */
+
+/** Une ligne qui efface : il faut la toucher deux fois. */
+function effacement(nom, valeur, action, props = {}) {
+  let sur = false;
+  const l = ligne(nom, valeur, () => {
+    if (sur) return action();
+    sur = true;
+    l.classList.add("danger");
+    l.firstChild.textContent = "Toucher encore pour effacer";
+  }, props);
+  return l;
+}
+
+function palmares() {
+  const { citoyens, imposteurs, blanc, joueurs } = etat.palmares;
+  const total = citoyens + imposteurs + blanc;
+  /** Le premier pour ce compte, ou tous les ex aequo ; personne tant que le compte est à zéro. */
+  const titreDe = (nom, cle, aide) => {
+    const max = Math.max(0, ...joueurs.map((j) => j[cle]));
+    return max > 0 && h("div", {}, h("dt", {}, nom),
+      h("dd", {}, enumerer(joueurs.filter((j) => j[cle] === max).slice(0, 3).map((j) => j.nom)), h("small", {}, aide(max))));
+  };
+  const fois = (n) => (n > 1 ? `${n} fois` : "une fois");
+  return [
+    barre(discret("Retour", retour)),
+    titre("Palmarès"),
+    !total && h("p", {}, "Il se remplira à la fin de la première partie."),
+    total > 0 && h("dl", { class: "chiffres" },
+      [[total, total > 1 ? "parties" : "partie"], [citoyens, "aux citoyens"], [imposteurs + blanc, "aux menteurs"]]
+        .map(([n, quoi]) => h("div", {}, h("dt", {}, quoi), h("dd", {}, nombre.format(n))))),
+    total > 0 && h("dl", { class: "titres" },
+      titreDe("Le plus grand mytho", "reussites", (n) => `${pluriel(n, "partie gagnée", "parties gagnées")} en mentant`),
+      titreDe("Le plus démasqué", "demasque", (n) => `${pluriel(n, "élimination")} sans avoir le bon mot`)),
+    total > 0 && h("div", { class: "bilan" }, h("table", {},
+      h("caption", {}, "Palmarès des joueurs"),
+      h("thead", {}, h("tr", {}, ["Joueur", "Parties", "Gagnées"].map((t) => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, joueurs.toSorted((a, b) => b.gagnees - a.gagnees || a.parties - b.parties).map((j) => h("tr", {},
+        h("th", { scope: "row" }, j.nom, j.mytho > 0 && h("small", { class: "citoyen" }, `Menteur ${fois(j.mytho)}`)),
+        h("td", {}, String(j.parties)),
+        h("td", {}, String(j.gagnees))))))),
+    total > 0 && h("div", { class: "groupe" }, effacement("Effacer le palmarès", "", () => {
+      etat.palmares = moteur.palmaresVide();
+      rafraichir();
+    }, { id: "effacer-palmares" })),
+  ];
+}
+
+/* ---------- Partie d'essai ---------- */
+
+const ESSAI = { mot: "Manchot", imposteur: "Chloé", indices: [["Bruno", "Empereur"], ["Chloé", "Il vole un peu"], ["David", "Pôle Sud"]] };
+
+/** Une manche contre trois joueurs inventés, pour apprendre en faisant. */
+function decouvrir({ etape = 0, accuse }) {
+  if (etape === 2) { etat.guide = true; enregistrer(etat); }
+  const suite = (texte, details) => principal(texte, () => aller("decouvrir", details));
+  const haut = barre(discret("Arrêter", () => aller("accueil")), h("span", {}, `Essai, ${etape + 1} sur 3`));
+  if (etape === 0) {
+    const place = h("div", { class: "place" });
+    const { fenetre, pave } = voirMot({ mot: ESSAI.mot }, () => {
+      if (place.firstChild) return;
+      place.append(suite("C'est retenu", { etape: 1 }));
+      racine.classList.add("lu");
+    });
+    return [
+      haut,
+      h("p", { class: "passe" }, "Regarde ton mot"),
+      h("h1", { tabindex: "-1" }, grandMot("En secret", "nom")),
+      fenetre,
+      h("div", { class: "pied" }, pave, place),
+    ];
+  }
+  const indices = h("ul", { class: "indices" }, ESSAI.indices.map(([nom, indice]) => h("li", {}, h("strong", {}, nom), h("span", {}, `« ${indice} »`))));
+  if (etape === 1) {
+    const valider = principal("Désigne quelqu'un", () => aller("decouvrir", { etape: 2, accuse: choisi }), { disabled: true });
+    let choisi = null;
+    return [
+      haut,
+      titre("Qui ment ?"),
+      h("p", {}, "Tu as « Manchot ». Chacun donne un indice sur son mot, sans le dire. L'un des trois a un mot voisin, et ne le sait pas."),
+      indices,
+      candidats(ESSAI.indices.map(([nom]) => ({ nom })), "Ton accusé", ({ nom }) => {
+        choisi = nom;
+        valider.disabled = false;
+        valider.textContent = `Accuser ${nom}`;
+      }),
+      h("div", { class: "pied" }, valider),
+    ];
+  }
+  const juste = accuse === ESSAI.imposteur;
+  return [
+    haut,
+    titre(juste ? "Bien vu" : "C'était Chloé"),
+    h("p", {}, `${juste ? "" : `${accuse} avait « Manchot », comme toi. `}Chloé avait « Pingouin ». Un pingouin vole, un manchot jamais : son indice l'a trahie.`),
+    rangee(["imposteur"]),
+    h("section", {},
+      h("p", {}, "En vrai, personne ne sait s'il est l'imposteur. Si aucun indice ne ressemble au tien, c'est peut-être toi : fais comme si de rien n'était.")),
+    h("div", { class: "pied" },
+      principal("Jouer pour de vrai", () => aller("preparation")),
+      discret("Lire toutes les règles", () => aller("regles"))),
   ];
 }
 
@@ -715,18 +930,34 @@ function fin() {
 
 let messageMots = "";
 
+/** Ajoute les paires qu'on n'a pas encore et rend leur nombre. */
+function ajouterMots(paires) {
+  const deja = new Set(etat.mesMots.map(moteur.clePaire));
+  const neuves = paires.filter((p) => !deja.has(moteur.clePaire(p)));
+  etat.mesMots.unshift(...neuves);
+  if (neuves.length && !etat.categories.includes(MES_MOTS)) etat.categories.push(MES_MOTS);
+  return neuves.length;
+}
+const bilanAjout = (n) => (n ? `${pluriel(n, "paire ajoutée", "paires ajoutées")}.` : "Tu avais déjà tous ces mots.");
+
+function envoyerMots() {
+  const lien = `https://${ADRESSE}/${coder(etat.mesMots)}`;
+  const texte = `Mes mots pour Mytho (${pluriel(etat.mesMots.length, "paire")}) : ${lien}`;
+  if (navigator.share) return bouton("Envoyer mes mots", () => navigator.share({ text: texte }).catch(() => { /* annulé */ }), { class: "second" });
+  return copier("Copier le lien de mes mots", texte, "Lien copié, colle-le dans un message");
+}
+
 function mesMots() {
   const a = h("input", { id: "mot-a", maxlength: "26", placeholder: "Mot", "aria-label": "Mot", autocomplete: "off" });
   const b = h("input", { id: "mot-b", maxlength: "26", placeholder: "Mot voisin", "aria-label": "Mot voisin", autocomplete: "off" });
   const ajouter = (e) => {
     e.preventDefault();
-    const paire = [a.value, b.value].map((m) => m.trim().replace(/[\s|]+/g, " "));
-    if (!paire[0] || !paire[1]) messageMots = "Il faut deux mots.";
-    else if (moteur.normaliser(paire[0]) === moteur.normaliser(paire[1])) messageMots = "Les deux mots sont les mêmes.";
+    const paire = nettoyer([a.value, b.value]);
+    if (!a.value.trim() || !b.value.trim()) messageMots = "Il faut deux mots.";
+    else if (!paire) messageMots = "Ces deux mots se ressemblent trop.";
     else if (etat.mesMots.some((p) => moteur.clePaire(p) === moteur.clePaire(paire))) messageMots = "Cette paire est déjà là.";
     else {
-      etat.mesMots.unshift(paire);
-      if (!etat.categories.includes(MES_MOTS)) etat.categories.push(MES_MOTS);
+      ajouterMots([paire]);
       messageMots = "";
       rafraichir();
       document.getElementById("mot-a").focus();
@@ -735,6 +966,17 @@ function mesMots() {
     bloc.textContent = messageMots;
   };
   const bloc = h("p", { class: "alerte", role: "status" }, messageMots);
+  const liste = h("textarea", { id: "liste", rows: "3", "aria-label": "Mots à ajouter", autocomplete: "off" });
+  const retourColle = h("p", { class: "alerte", role: "status" });
+  const coller = (e) => {
+    e.preventDefault();
+    if (!liste.value.trim()) return liste.focus();
+    const paires = lirePaires(liste.value);
+    const dire = paires.length ? bilanAjout(ajouterMots(paires)) : "Aucune paire trouvée. Il en faut une par ligne, avec une barre entre les deux mots.";
+    if (!paires.length) { retourColle.textContent = dire; return; }
+    rafraichir();
+    racine.querySelector(".inconnu .alerte").textContent = dire;
+  };
   return [
     barre(discret("Retour", retour)),
     titre("Mes mots"),
@@ -748,7 +990,39 @@ function mesMots() {
         if (!etat.mesMots.length) etat.categories = etat.categories.filter((c) => c !== MES_MOTS);
         rafraichir();
       }, { class: "rond", "aria-label": `Retirer ${p.join(" et ")}` })))),
+    h("section", { class: "inconnu" },
+      h("h2", {}, "Échanger des mots"),
+      etat.mesMots.length > 0 && envoyerMots(),
+      h("p", { class: "note" }, "Colle ici le message d'un ami, ou ta propre liste : une paire par ligne, « Chat | Chien »."),
+      h("form", { class: "coller", onsubmit: coller }, liste, h("button", { class: "second" }, "Ajouter ces mots")),
+      retourColle),
   ];
+}
+
+/** Ouvert par un lien : on dit combien, pas lesquels, pour ne pas gâcher la partie. */
+function recevoir({ paires }) {
+  return [
+    barre(discret("Retour", retour)),
+    titre("Des mots pour toi"),
+    h("p", {}, paires.length
+      ? `Ce lien contient ${pluriel(paires.length, "paire")} de mots. On ne te les montre pas, pour garder la surprise.`
+      : "Ce lien est abîmé ou incomplet. Demande à ton ami de le renvoyer."),
+    paires.length > 0 && principal("Ajouter à mes mots", () => {
+      const n = ajouterMots(paires);
+      enregistrer(etat);
+      racine.querySelector("p").textContent = bilanAjout(n);
+      racine.querySelector(".principal").remove();
+      racine.append(principal("Nouvelle partie", () => aller("preparation")));
+    }),
+  ];
+}
+
+function lireAdresse() {
+  if (!location.hash.startsWith("#mots=")) return false;
+  const paires = lirePaires(location.hash);
+  history.replaceState(history.state, "", location.pathname);
+  ecran = { nom: "recevoir", paires };
+  return true;
 }
 
 /* ---------- Installer et partager ---------- */
@@ -761,15 +1035,20 @@ function appareil() {
   return { iphone, android, integre: (android && /; wv\)/.test(ua)) || (iphone && !/Safari\//.test(ua)) };
 }
 
-function copierAdresse() {
-  const b = bouton("Copier l'adresse", async () => {
+function copier(libelle, texte, fait) {
+  const b = bouton(libelle, async () => {
     try {
-      await navigator.clipboard.writeText(`https://${ADRESSE}/`);
-      b.textContent = "Adresse copiée";
-    } catch { b.textContent = ADRESSE; }
+      await navigator.clipboard.writeText(texte);
+      b.textContent = fait;
+    } catch { // presse-papiers refusé : on montre le texte, déjà sélectionné
+      const champ = h("textarea", { rows: "3", readonly: "", "aria-label": libelle }, texte);
+      b.replaceWith(champ);
+      champ.select();
+    }
   }, { class: "second" });
   return b;
 }
+const copierAdresse = () => copier("Copier l'adresse", `https://${ADRESSE}/`, "Adresse copiée");
 
 const etapes = (...textes) => h("ol", { class: "etapes" }, textes.map((t) => h("li", {}, h("span", {}, t))));
 
@@ -892,15 +1171,8 @@ function miseAJour() {
 }
 
 function reglages() {
-  let sur = false;
   const points = etat.joueurs.some((j) => j.points);
-  const effacer = ligne("Tout effacer", "Joueurs, points, mots ajoutés et réglages", () => {
-    if (!sur) {
-      sur = true;
-      effacer.classList.add("danger");
-      effacer.firstChild.textContent = "Toucher encore pour effacer";
-      return;
-    }
+  const effacer = effacement("Tout effacer", "Joueurs, points, palmarès, mots ajoutés et réglages", () => {
     toutEffacer(etat);
     retrait = null;
     aller("accueil");
@@ -911,13 +1183,14 @@ function reglages() {
     h("section", {},
       h("h2", {}, "La partie"),
       versionDuJeu(),
-      h("div", { class: "groupe" }, roles(), minuterie())),
+      h("div", { class: "groupe" }, roles(), minuterie(), modeDeVote(),
+        ligne("Palmarès", etat.palmares.joueurs.length ? "" : "Vide", () => aller("palmares", { de: "reglages" })))),
     motsEnJeu(),
     h("section", {},
       h("h2", {}, "Le téléphone"),
       choix("apparence", "Apparence", [["auto", "Auto"], ["clair", "Clair"], ["sombre", "Sombre"]],
         etat.apparence, (v) => { etat.apparence = v; poserFond(); }, "segments"),
-      bascule("son", "Son", "À la fin du minuteur"),
+      bascule("son", "Son", "Suspense, rôle, victoire et fin du minuteur"),
       "vibrate" in navigator && bascule("vibrations", "Vibrations", "Au mot, au rôle et à la fin du minuteur")),
     h("section", {},
       h("h2", {}, "L'application"),
@@ -946,6 +1219,7 @@ function regles() {
   return [
     barre(discret("Retour", () => aller("accueil"))),
     titre("Règles"),
+    bouton("Essayer en une minute", () => aller("decouvrir"), { class: "second" }),
     partieDe("Le principe",
       "Chacun regarde son mot en secret. Presque tout le monde a le même. À vous de trouver qui ne l'a pas, sans dire le vôtre."),
     partieDe("Mots proches",
@@ -955,7 +1229,8 @@ function regles() {
       "Tout le monde a le même mot, sauf l'imposteur, qui n'a rien. On peut lui donner la catégorie pour l'aider."),
     partieDe("Une manche",
       "Chacun son tour donne un indice : un mot, ou une courte phrase. Interdit de dire son mot, de le traduire ou de répéter un indice.",
-      "On discute, puis on vote en pointant du doigt. Le plus désigné sort et son rôle est révélé. En cas d'égalité, personne ne sort et on refait un tour."),
+      "On discute, puis on vote en pointant du doigt. Le plus désigné sort et son rôle est révélé. En cas d'égalité, personne ne sort et on refait un tour.",
+      "Dans les réglages, le vote peut être secret : le téléphone passe de main en main, puis il compte les voix."),
     partieDe("Qui gagne",
       `Les citoyens gagnent quand tous leurs adversaires sont sortis : ${citoyen} points chacun, même éliminés.`,
       `Les imposteurs gagnent s'il ne reste qu'un citoyen. Ceux qui sont encore en jeu marquent ${imposteur} points, ou ${blanc} s'ils n'avaient pas de mot.`,
@@ -972,8 +1247,11 @@ function regles() {
 
 // La police sert à mesurer les mots : on l'attend, sans jamais bloquer le jeu si elle manque
 await document.fonts.load("800 100px Bricolage").catch(() => {});
+lireAdresse();
 poserFond();
 dessiner({ nouveau: true });
+if (ecran.nom !== "accueil") history.pushState({ jeu: true }, "");
+addEventListener("hashchange", () => { if (lireAdresse()) aller("recevoir", { paires: ecran.paires }); });
 
 if (!DANS_ANDROID && "serviceWorker" in navigator) {
   // Une nouvelle version remplace l'ancienne à l'accueil, jamais au milieu d'une partie

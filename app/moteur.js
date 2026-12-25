@@ -147,6 +147,14 @@ export function eliminer(partie, i) {
   return suite;
 }
 
+/** Compte les voix du vote secret : { compte: [[joueur, voix]…] du plus au moins désigné, tete: [les premiers] }. */
+export function depouiller(voix) {
+  const urne = new Map();
+  for (const i of voix) urne.set(i, (urne.get(i) ?? 0) + 1);
+  const compte = [...urne].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return { compte, tete: compte.filter(([, n]) => n === compte[0][1]).map(([i]) => i) };
+}
+
 /** Résultat de la tentative de M. Blanc. */
 export function deviner(partie, trouve) {
   if (!doitDeviner(partie)) throw new Error("Personne n'a à deviner");
@@ -172,6 +180,26 @@ export function pointsDeLaPartie(partie) {
     if (partie.gagnants === "imposteurs") return j.role !== "citoyen" && !j.elimine ? POINTS[j.role] : 0;
     return 0;
   });
+}
+
+export const palmaresVide = () => ({ citoyens: 0, imposteurs: 0, blanc: 0, joueurs: [] });
+
+/** Ajoute une partie finie au palmarès. Un joueur se reconnaît à son prénom, majuscules ignorées. */
+export function inscrire(palmares, partie) {
+  const gains = pointsDeLaPartie(partie);
+  const joueurs = palmares.joueurs.map((j) => ({ ...j }));
+  partie.joueurs.forEach((j, i) => {
+    let ligne = joueurs.find((l) => l.nom.toLowerCase() === j.nom.toLowerCase());
+    if (!ligne) joueurs.push(ligne = { nom: j.nom, parties: 0, gagnees: 0, mytho: 0, reussites: 0, demasque: 0 });
+    const menteur = j.role !== "citoyen", gagne = gains[i] > 0;
+    ligne.nom = j.nom;
+    ligne.parties += 1;
+    ligne.gagnees += gagne;
+    ligne.mytho += menteur;
+    ligne.reussites += menteur && gagne;
+    ligne.demasque += menteur && j.elimine;
+  });
+  return { ...palmares, joueurs, [partie.gagnants]: palmares[partie.gagnants] + 1 };
 }
 
 /** Met un mot à plat : sans accents, majuscules, article, pluriel ni ponctuation. */

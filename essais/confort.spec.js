@@ -84,7 +84,7 @@ for (const [cas, userAgent, attendu, absent] of [
     test.use({ userAgent });
     test("les bonnes consignes d'installation", async ({ page }) => {
       await page.goto("/");
-      await page.getByRole("button", { name: "Installer l'application" }).click();
+      await page.getByRole("button", { name: "Installer", exact: true }).click();
       await expect(page.getByText(attendu)).toBeVisible();
       await expect(page.getByText(absent)).toHaveCount(0);
     });

@@ -1,8 +1,21 @@
 # Versions
 
-## 1.1.0
+## 1.2.0
 
 Le 25 décembre 2026.
+
+- Vote secret, au choix dans les réglages : le téléphone passe de main en main, puis compte les voix. En cas d'égalité, un second tour départage les ex aequo.
+- Tables gardées : les groupes qui jouent souvent ensemble s'assoient d'un appui.
+- Un palmarès qui dure d'une soirée à l'autre : parties gagnées, plus grand mytho, joueur le plus démasqué.
+- Mes mots s'échangent : un lien les contient, et l'on peut coller une liste entière. Le lien ne montre pas les mots à celui qui le reçoit.
+- Première fois ? Une manche d'essai contre trois joueurs inventés.
+- Des sons pour le suspense, le rôle et la victoire. Ils se coupent dans les réglages.
+
+Depuis la version 1.0.0 en fichier APK, qui s'appelait Dolos, il faut télécharger celle-ci une dernière fois à la main. Elle s'installe par-dessus sans rien effacer.
+
+## 1.1.0
+
+Le 25 décembre 2026, en ligne seulement : le fichier APK est venu avec la version 1.2.0.
 
 - Le jeu s'appelle maintenant Mytho. La version 1.0.0 portait le nom de Dolos.
 - Un écran Réglages qui réunit tout : version du jeu, rôles, catégories, minuteur, apparence claire ou sombre, son, vibrations, remise à zéro. On y voit le nombre de mots.
@@ -14,8 +27,6 @@ Le 25 décembre 2026.
 - Joueur retiré par erreur : on peut annuler. Renommer quelqu'un ne perd plus la partie.
 - Corrigé : le minuteur repartait de zéro quand quelqu'un revoyait son mot.
 - Corrigé : avec de gros caractères ou le téléphone couché, le mot pouvait passer derrière le bouton.
-
-Depuis la version 1.0.0 en fichier APK, il faut télécharger celle-ci une dernière fois à la main.
 
 ## 1.0.0
 

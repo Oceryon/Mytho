@@ -113,7 +113,22 @@ def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+def verifier_sante():
+    """Sans les fenêtres d'erreur, c'est le journal du téléphone qui dit si le jeu s'est figé ou a planté."""
+    journal = adb("logcat", "-d", "-b", "main,system,crash").decode("utf-8", "replace")
+    pannes = [l for l in journal.splitlines() if re.search(rf"ANR in {re.escape(PAQUET)}|Process: {re.escape(PAQUET)}\b", l)]
+    if pannes:
+        (CAPTURES / "journal.txt").write_text(journal, encoding="utf-8")
+        sys.exit("L'application est en panne : " + pannes[0])
+
+
+# Le lanceur du téléphone simulé se fige sans cesse, et sa fenêtre d'alerte couvre le jeu : on ne l'affiche plus.
+# Android ne relit ce réglage qu'à un changement de configuration, d'où l'aller-retour en mode nuit.
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+adb("shell", "cmd", "uimode", "night", "yes")
 time.sleep(20)  # le téléphone simulé finit de démarrer
+adb("shell", "cmd", "uimode", "night", "no")
+time.sleep(3)
 photo("0-telephone")  # avant le jeu, pour distinguer ses défauts de ceux du téléphone simulé
 adb("install", "-r", sys.argv[1])
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
@@ -158,6 +173,7 @@ time.sleep(3)
 devant = adb("shell", "dumpsys", "activity", "activities").decode("utf-8", "replace")
 if re.search(r"topResumedActivity=.*" + re.escape(PAQUET), devant):
     sys.exit("Le bouton retour ne sort pas de l'application depuis l'accueil")
+verifier_sante()
 print("Partie jouée, reprise après fermeture, sortie par le bouton retour.")
 
 
@@ -211,4 +227,5 @@ else:
     sys.exit("La version installée n'a pas changé")
 adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
 trouver("Nouvelle partie")
+verifier_sante()
 print("Mise à jour faite depuis l'application, de 0.9.0 à", version())

@@ -1,6 +1,6 @@
 {
   "name": "mytho",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Mytho, le jeu de l'imposteur : un téléphone, un mot, un menteur.",
   "license": "GPL-3.0-or-later",

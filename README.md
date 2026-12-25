@@ -18,7 +18,7 @@ Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans c
 
 Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari.
 
-**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. Dans l'application Android, c'est Réglages, puis « Chercher une mise à jour » (à partir de la version 1.1.0).
+**Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. Dans l'application Android, c'est Réglages, puis « Chercher une mise à jour » (à partir de la version 1.2.0).
 
 ## Deux façons de jouer
 
@@ -30,7 +30,10 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 ## Ce qu'il y a dedans
 
 - 562 paires de mots en quatorze catégories, dont une pour les petits. Aucune ne revient avant que toutes aient servi.
-- « Mes mots » pour ajouter vos propres paires.
+- « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien.
+- Vote à main levée, ou secret : le téléphone passe et compte les voix.
+- Une partie d'essai pour apprendre en une minute.
+- Tables gardées, et un palmarès qui dure d'une soirée à l'autre.
 - Le mot ne s'affiche que tant qu'on appuie : personne ne le lit en passant le téléphone.
 - Répartition des rôles conseillée selon le nombre de joueurs, et modifiable.
 - Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir ou mot inconnu à changer, partie reprise là où on l'avait laissée.
@@ -52,6 +55,7 @@ Du JavaScript sans bibliothèque ni étape de construction : le dossier `app/` e
 | --- | --- |
 | `app/moteur.js` | Les règles, sans affichage |
 | `app/mots.js` | Les paires de mots |
+| `app/partage.js` | L'échange de mots par lien ou par texte |
 | `app/app.js`, `app/style.css`, `app/dessins.js` | Les écrans |
 | `app/sw.js` | Le mode hors connexion |
 | `android/` | L'application Android : une fenêtre sur `app/`, et la mise à jour |

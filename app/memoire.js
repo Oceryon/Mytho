@@ -1,6 +1,6 @@
 // Tout reste dans le téléphone : joueurs, réglages, mots ajoutés et partie en cours.
 import { CATEGORIES, MES_MOTS } from "./mots.js";
-import { JOUEURS_MAX } from "./moteur.js";
+import { JOUEURS_MAX, palmaresVide } from "./moteur.js";
 
 const CLE = "dolos.1"; // premier nom du jeu, gardé pour ne pas perdre ce qui est déjà enregistré
 /** Les catégories de la version 1.0.0, qui n'enregistrait pas encore leur liste. */
@@ -14,6 +14,7 @@ const parDefaut = () => ({
   blancs: 0,
   indice: { proches: false, secret: true },
   minuteur: 0, // en minutes, 0 pour aucun
+  vote: "main", // "main" (levée) ou "secret" (le téléphone passe)
   son: true,
   vibrations: true,
   apparence: "auto", // "auto", "clair" ou "sombre"
@@ -21,6 +22,9 @@ const parDefaut = () => ({
   connues: CATEGORIES.map((c) => c.id), // catégories qui existaient au dernier enregistrement
   vues: [], // paires déjà jouées
   mesMots: [], // paires ajoutées : [mot, mot voisin]
+  tables: [], // tablées gardées : { nom, joueurs: [prénoms] }
+  palmares: palmaresVide(),
+  guide: false, // la partie d'essai a été faite
   partie: null,
   ecran: null, // où reprendre la partie : { nom, joueur }
 });
@@ -40,7 +44,17 @@ export function relire(brut) {
     e.joueurs = lu.joueurs.filter((j) => texte(j?.nom)).slice(0, JOUEURS_MAX)
       .map((j) => ({ nom: j.nom, points: entier(j.points) ? j.points : 0 }));
   if (lu.mode === "secret") e.mode = "secret";
-  for (const c of ["auto", "son", "vibrations"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
+  if (lu.vote === "secret") e.vote = "secret";
+  if (Array.isArray(lu.tables))
+    e.tables = lu.tables.filter((t) => texte(t?.nom) && Array.isArray(t.joueurs))
+      .map((t) => ({ nom: t.nom, joueurs: t.joueurs.filter(texte).slice(0, JOUEURS_MAX) }));
+  if (Array.isArray(lu.palmares?.joueurs)) {
+    for (const c of ["citoyens", "imposteurs", "blanc"]) if (entier(lu.palmares[c])) e.palmares[c] = lu.palmares[c];
+    const comptes = ["parties", "gagnees", "mytho", "reussites", "demasque"];
+    e.palmares.joueurs = lu.palmares.joueurs.filter((j) => texte(j?.nom))
+      .map((j) => ({ nom: j.nom, ...Object.fromEntries(comptes.map((c) => [c, entier(j[c]) ? j[c] : 0])) }));
+  }
+  for (const c of ["auto", "son", "vibrations", "guide"]) if (typeof lu[c] === "boolean") e[c] = lu[c];
   if (["clair", "sombre"].includes(lu.apparence)) e.apparence = lu.apparence;
   for (const c of ["imposteurs", "blancs", "minuteur"]) if (entier(lu[c])) e[c] = lu[c];
   for (const m of ["proches", "secret"])

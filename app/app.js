@@ -427,17 +427,17 @@ function distribution({ joueur }) {
   const { joueurs } = etat.partie;
   const dernier = joueur === joueurs.length - 1;
   const suite = principal(dernier ? "C'est retenu, on commence" : `C'est retenu, à ${joueurs[joueur + 1].nom}`,
-    () => (dernier ? aller("discussion") : aller("distribution", { joueur: joueur + 1 })), { class: "principal attente", disabled: true });
-  const { regard, zone, pave } = voirMot(joueur, () => {
-    suite.disabled = false;
-    suite.classList.remove("attente");
-  });
+    () => (dernier ? aller("discussion") : aller("distribution", { joueur: joueur + 1 })));
+  // Le bouton n'arrive qu'après la première lecture. Il est ajouté, pas seulement rendu visible :
+  // sinon les lecteurs d'écran d'Android ne le voient jamais.
+  const place = h("div", { class: "place" });
+  const { regard, zone, pave } = voirMot(joueur, () => { if (!suite.isConnected) place.append(suite); });
   return [
     barre(quitter(), h("span", {}, `${joueur + 1} sur ${joueurs.length}`)),
     h("p", { class: "passe" }, "Le téléphone est pour"),
     h("h1", { tabindex: "-1" }, grandMot(joueurs[joueur].nom, "nom")),
     regard, zone,
-    h("div", { class: "pied" }, pave, suite),
+    h("div", { class: "pied" }, pave, place),
   ];
 }
 

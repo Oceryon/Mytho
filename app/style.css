@@ -169,7 +169,7 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
   touch-action: none; -webkit-touch-callout: none;
 }
 .pave:active { background: var(--argile); color: var(--vernis); transform: none; }
-.attente { visibility: hidden; }
+.place { display: grid; min-height: 3.75rem; }
 
 /* Discussion */
 .ordre { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-weight: 600; font-size: 1.125rem; }

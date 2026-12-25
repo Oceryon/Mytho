@@ -4,7 +4,7 @@ import { charger, enregistrer, toutEffacer } from "./memoire.js";
 import { coder, lirePaires, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.4.0";
+export const VERSION = "1.4.1";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
@@ -414,7 +414,7 @@ function connus() {
   };
   return repliable("connus", "Déjà venus", String(dejaVenus().length),
     h("ul", { class: "joueurs tables" }, dejaVenus().map((j) => h("li", {},
-      bouton(h("span", {}, h("strong", {}, j.nom), h("small", {}, carriere(j))), () => ajouterJoueur(j.nom), { "aria-label": `Asseoir ${j.nom}` }),
+      bouton(h("span", {}, h("strong", {}, j.nom), h("small", {}, carriere(j))), () => ajouterJoueur(j.nom), { "aria-label": `Asseoir ${j.nom}, ${carriere(j)}` }),
       oublier(j)))));
 }
 
@@ -675,7 +675,7 @@ function parole() {
       champ.setAttribute("aria-label", `Indice ${de(nom(parle))}`);
     }
     liste.replaceChildren(...ordre.map((i) => h("li", { class: i === parle && "actuel" },
-      bouton(h("span", {}, h("strong", {}, nom(i)), dits(i)), () => { montrer(i); champ.focus(); }, { "aria-label": `Noter l'indice ${de(nom(i))}` }))));
+      bouton(h("span", {}, h("strong", {}, nom(i)), dits(i)), () => { montrer(i); champ.focus(); }, { "aria-label": [`Noter l'indice ${de(nom(i))}`, ...moteur.indicesDuJoueur(etat.partie, i)].join(", ") }))));
   };
   const retenir = (texte) => {
     const autre = texte && moteur.dejaDit(etat.partie, parle, texte);

@@ -9,6 +9,7 @@ test.beforeEach(({ page }) => {
 const noms = ["Alice", "Bruno", "Chloé"];
 const bouton = (page, name) => page.getByRole("button", { name, exact: true });
 const lancer = async (page) => { await bouton(page, "Distribuer les mots").click(); return lireLesMots(page, noms); };
+const assis = (page, nom) => page.getByRole("button", { name: new RegExp(`^Asseoir ${nom}, `) });
 const parle = async (page) => (await page.locator("h1 .nom").textContent());
 
 test("les indices se notent à la suite, se corrigent et se relisent au vote", async ({ page }) => {
@@ -36,6 +37,8 @@ test("les indices se notent à la suite, se corrigent et se relisent au vote", a
   await bouton(page, "Reprendre la partie").click();
   await expect(page.locator(".ordre li").nth(1)).toContainText("Banquise");
   await expect(page.locator(".ordre")).not.toContainText("le froid");
+  // Un lecteur d'écran lit le nom du bouton : l'indice doit y être
+  await expect(page.locator(".ordre button").nth(1)).toHaveAccessibleName(/^Noter l'indice .*, Banquise$/);
   await bouton(page, "Passer au vote").click();
   await expect(page.locator(".candidats label", { hasText: ordre[0] })).toContainText("Froid");
   await page.locator(".candidats label", { hasText: ordre[1] }).click();
@@ -92,11 +95,11 @@ test("un joueur déjà venu se rassoit avec ses parties et ses points, ou s'oubl
   await bouton(page, "Voir le résultat").click();
   await bouton(page, "Table et réglages").click();
   for (const nom of noms) await bouton(page, `Retirer ${nom}`).click();
-  await expect(bouton(page, `Asseoir ${citoyen}`)).toContainText("1 partie, 2 points");
-  await expect(bouton(page, `Asseoir ${imposteur}`)).toContainText("1 partie, 0 point");
-  await bouton(page, `Asseoir ${citoyen}`).click();
+  await expect(assis(page, citoyen)).toContainText("1 partie, 2 points");
+  await expect(assis(page, imposteur)).toContainText("1 partie, 0 point");
+  await assis(page, citoyen).click();
   await expect(page.getByLabel("Joueur 1", { exact: true })).toHaveValue(citoyen);
-  await expect(bouton(page, `Asseoir ${citoyen}`)).toHaveCount(0);
+  await expect(assis(page, citoyen)).toHaveCount(0);
   const oubli = page.getByRole("button", { name: `Oublier ${imposteur} et ses scores` });
   await oubli.click();
   await expect(oubli).toHaveText("Oublier ?");

@@ -1,6 +1,12 @@
 # Versions
 
+## 1.4.1
+
+- Les lecteurs d'écran lisent les indices notés et les scores des joueurs déjà venus.
+
 ## 1.4.0
+
+En ligne seulement : son APK n'a pas été publié, la 1.4.1 le remplace.
 
 Le 25 décembre 2026, après la première vraie partie.
 

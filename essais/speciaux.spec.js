@@ -189,7 +189,7 @@ test("les nouveautés s'annoncent une fois à qui jouait déjà, jamais à un no
   await expect(bouton(page, "Quoi de neuf ?")).toHaveCount(0);
   await avec(page, { guide: true });
   await bouton(page, "Quoi de neuf ?").click();
-  await expect(page.getByRole("heading", { name: "Quelqu'un doit partir ?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Toutes les paires" })).toBeVisible();
   await bouton(page, "Retour").click();
   await expect(bouton(page, "Quoi de neuf ?")).toHaveCount(0);
 });

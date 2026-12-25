@@ -29,7 +29,7 @@ Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs ga
 
 ## Ce qu'il y a dedans
 
-- 716 paires de mots en quatorze catégories, dont une pour les petits. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
+- 716 paires de mots en quatorze catégories, dont une pour les petits. Un écran les montre toutes, pour trier. Une paire ratée s'écarte pour de bon. Aucune ne revient avant que toutes aient servi.
 - « Mes mots » pour ajouter vos propres paires, et les envoyer à vos amis par un lien. L'application Android les reçoit aussi d'un message partagé vers elle.
 - Vote à main levée, ou secret : le téléphone passe et compte les voix.
 - Quelqu'un doit partir ? La partie continue sans lui.

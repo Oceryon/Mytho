@@ -4,14 +4,15 @@ import { charger, enregistrer, relire, soireeVide, toutEffacer } from "./memoire
 import { coder, coderSauvegarde, lirePaires, lireSauvegarde, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
 /** L'application Android sert les mêmes fichiers depuis cette adresse réservée, sans réseau. */
 const DANS_ANDROID = location.hostname === "appassets.androidplatform.net";
 /** Annoncées une fois à l'accueil, à qui jouait déjà. */
-const NOUVEAUTES = { version: "1.7.0", textes: [
+const NOUVEAUTES = { version: "1.8.0", textes: [
+  ["Toutes les paires", "Dans les réglages, parcours les mots du jeu, cherche-en un, et écarte les paires faibles."],
   ["Quelqu'un doit partir ?", "Pendant la discussion, touche « Un souci ? ». Son rôle est révélé et la partie continue."],
   ["Des imposteurs avertis", "En « Mots proches », ils peuvent maintenant savoir qu'ils le sont. À activer dans « Rôles »."],
   ["Les règles sous la main", "On les relit en pleine partie, dans « Un souci ? »."],
@@ -59,7 +60,7 @@ const grandMot = (texte, classe) => h("span", { class: classe, style: `--largeur
 
 const ECRANS = {
   accueil, preparation, distribution, discussion, oubli, depart, vote, urne, depouillement, revelation, fin,
-  regles, decouvrir, palmares, soiree, fiche, mesMots, ecartes, sauvegarde, nouveautes, juge, recevoir, installer, partager, reglages,
+  regles, decouvrir, palmares, soiree, fiche, mesMots, paires, ecartes, sauvegarde, nouveautes, juge, recevoir, installer, partager, reglages,
 };
 const EN_JEU = ["distribution", "discussion", "depart", "vote", "juge", "urne", "depouillement", "revelation", "fin"];
 /** Couleur du fond : bleu quand un secret circule ou que les citoyens l'emportent, rose pour l'imposteur. */
@@ -1605,12 +1606,75 @@ function motsEnJeu() {
       categories(),
       ligne("Mes mots", etat.mesMots.length ? pluriel(etat.mesMots.length, "paire") : "Aucun", () => aller("mesMots", { de: "reglages" })),
       jouees > 0 && ligne("Remettre tous les mots en jeu", "", () => { etat.vues = []; rafraichir(); }),
+      ligne("Toutes les paires", "Trier les faibles", () => aller("paires", { de: "reglages" })),
       etat.ecartees.length > 0 && ligne("Mots écartés", pluriel(etat.ecartees.length, "paire"), () => aller("ecartes", { de: "reglages" }))));
 }
 
+const nomsEcartes = () => etat.ecartees.map((c) => c.split("|").join(" / "));
+const envoyerEcartes = (classe) => envoyer(`Envoyer ${etat.ecartees.length > 1 ? `les ${etat.ecartees.length} paires écartées` : "la paire écartée"}`,
+  `Paires à revoir dans Mytho :\n${nomsEcartes().join("\n")}`, "Copier la liste", "Liste copiée", classe);
+
+/** Tous les mots du jeu, pour repérer les paires faibles et les écarter. Seule la ligne touchée change : la liste reste où elle est. */
+function paires() {
+  const pied = h("div", { class: "pied" });
+  const montrerPied = () => {
+    pied.hidden = !etat.ecartees.length;
+    pied.replaceChildren(...(etat.ecartees.length ? [envoyerEcartes("principal")] : []));
+  };
+  const rang = (mots) => {
+    const cle = moteur.clePaire(mots), nom = mots.join(" / ");
+    const action = discret("", () => {
+      etat.ecartees = etat.ecartees.includes(cle) ? etat.ecartees.filter((c) => c !== cle) : [...etat.ecartees, cle];
+      enregistrer(etat);
+      montrer();
+      montrerPied();
+    });
+    const el = h("li", {}, h("span", {}, nom), action);
+    const montrer = () => {
+      const ecartee = etat.ecartees.includes(cle);
+      el.classList.toggle("ecartee", ecartee);
+      action.textContent = ecartee ? "Reprendre" : "Écarter";
+      action.setAttribute("aria-label", `${action.textContent} ${nom}`);
+    };
+    montrer();
+    return { el, cherche: mots.map(moteur.normaliser) };
+  };
+  const rayons = CATEGORIES.map((c) => {
+    const rangs = c.paires.map(rang);
+    const compte = h("span", {}, String(rangs.length));
+    const el = h("details", {}, h("summary", {}, h("strong", {}, c.nom), compte), h("div", { class: "dedans" }, h("ul", { class: "joueurs" }, rangs.map((r) => r.el))));
+    return { el, rangs, compte };
+  });
+  const rien = h("p", { role: "status" });
+  const filtrer = () => {
+    const mot = moteur.normaliser(champ.value);
+    let total = 0;
+    for (const { el, rangs, compte } of rayons) {
+      let n = 0;
+      for (const r of rangs) { r.el.hidden = !r.cherche.some((m) => m.includes(mot)); n += !r.el.hidden; }
+      compte.textContent = String(n);
+      el.hidden = !n;
+      el.open = Boolean(mot) && n > 0;
+      total += n;
+    }
+    rien.textContent = total ? "" : "Aucune paire avec ce mot.";
+  };
+  const champ = h("input", { id: "chercher-mot", type: "search", placeholder: "Chercher un mot", "aria-label": "Chercher un mot", autocomplete: "off", enterkeyhint: "search", oninput: filtrer,
+    onkeydown: (e) => e.key === "Enter" && e.target.blur() });
+  montrerPied();
+  return [
+    barre(discret("Retour", retour)),
+    titre("Toutes les paires"),
+    h("p", {}, "Une bonne paire : les premiers indices d'un mot vont aussi à l'autre. Écarte celles qui se trahissent, elles ne seront plus proposées."),
+    h("p", { class: "note" }, "Lire les mots gâche un peu la surprise : mieux vaut que ce soit toujours la même personne."),
+    champ, rien,
+    h("div", { class: "groupe" }, rayons.map((r) => r.el)),
+    pied,
+  ];
+}
+
 function ecartes() {
-  const noms = etat.ecartees.map((c) => c.split("|").join(" / "));
-  const texte = `Paires à revoir dans Mytho :\n${noms.join("\n")}`;
+  const noms = nomsEcartes();
   return [
     barre(discret("Retour", retour)),
     titre("Mots écartés"),
@@ -1618,7 +1682,7 @@ function ecartes() {
     h("ul", { class: "joueurs" }, noms.map((n, i) => h("li", {},
       h("span", {}, n),
       discret("Reprendre", () => { etat.ecartees.splice(i, 1); rafraichir(); }, { "aria-label": `Reprendre ${n}` })))),
-    noms.length > 0 && envoyer("Envoyer la liste", texte, "Copier la liste", "Liste copiée"),
+    noms.length > 0 && envoyerEcartes("second"),
   ];
 }
 

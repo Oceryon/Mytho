@@ -42,9 +42,10 @@ for (const apparence of ["clair", "sombre"]) {
     await menu(page, "Réglages");
     for (const s of await page.locator("summary").all()) await s.click();
     await voir("réglages dépliés");
-    for (const nom of [/^Mes mots/, /^Mots écartés/, /^Sauvegarde/]) {
+    for (const nom of [/^Mes mots/, /^Toutes les paires/, /^Mots écartés/, /^Sauvegarde/]) {
       await menu(page, "Réglages");
       await page.getByRole("button", { name: nom }).click();
+      if (String(nom).includes("paires")) for (const s of (await page.locator("summary").all()).slice(0, 2)) await s.click();
       await voir(String(nom));
     }
     expect(defauts).toEqual([]);

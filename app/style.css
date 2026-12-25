@@ -328,6 +328,11 @@ label input:focus-visible + span { outline: 3px solid var(--encre); outline-offs
 .palmares { padding-bottom: var(--sous); }
 .palmares .bilan { padding-top: .75rem; }
 
+/* Toutes les paires */
+.paires { padding-bottom: var(--sous); }
+.paires:has(.pied:not([hidden])) { padding-bottom: 0; }
+.ecartee > span { color: var(--doux); text-decoration: line-through; }
+
 /* Bilan de la soirée */
 .soiree { padding-bottom: var(--sous); }
 .oubli:not(:has(.fenetre)) { padding-bottom: var(--sous); }

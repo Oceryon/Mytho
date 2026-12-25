@@ -1,5 +1,9 @@
 # Versions
 
+## 1.8.0
+
+- « Toutes les paires », dans les réglages : parcourir les mots du jeu par catégorie, en chercher un, écarter les paires faibles et en envoyer la liste.
+
 ## 1.7.0
 
 - Quelqu'un peut partir en pleine partie : son rôle est révélé, et les autres continuent. Si ce départ décidait de la partie, elle s'arrête sans donner de points.

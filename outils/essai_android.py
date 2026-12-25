@@ -71,6 +71,29 @@ def toucher(texte):
     adb("shell", "input", "tap", str(x), str(y))
 
 
+def champs():
+    """Contenu des champs, de haut en bas : les joueurs, puis celui où l'on tape."""
+    return re.findall(r'<node[^>]*? text="([^"]*)"[^>]*? class="android.widget.EditText"', ecran())
+
+
+def saisir(nom):
+    """Tape un prénom et ne valide que s'il est arrivé entier : le clavier simulé perd parfois des lettres."""
+    for _ in range(4):
+        adb("shell", "input", "text", nom)
+        time.sleep(1.5)
+        if champs()[-1:] == [nom]:
+            adb("shell", "input", "keyevent", "66")
+            for _ in range(10):
+                if champs()[-2:] == [nom, ""]:
+                    return
+                time.sleep(1)
+            break
+        adb("shell", "input", "keyevent", "123", *["67"] * 20)  # fin du champ, puis tout effacer
+        time.sleep(1.5)
+    photo("echec")
+    sys.exit(f"Impossible de saisir {nom}")
+
+
 def photo(nom):
     (CAPTURES / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
@@ -84,9 +107,7 @@ toucher("Nouvelle partie")
 trouver("La table")
 toucher("EditText")  # le champ garde ensuite la main d'un prénom à l'autre
 for nom in ("Alice", "Bruno", "Chloe"):
-    adb("shell", "input", "text", nom)
-    adb("shell", "input", "keyevent", "66")
-    time.sleep(1)
+    saisir(nom)
 photo("2-clavier")
 adb("shell", "input", "keyevent", "111")  # ferme le clavier
 time.sleep(1)

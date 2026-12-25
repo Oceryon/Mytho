@@ -1,0 +1,206 @@
+// Les règles du jeu, sans rien d'affiché : tout ce qui suit se teste avec Node.
+// Une partie est un simple objet, recopié à chaque coup, donc facile à enregistrer.
+
+export const JOUEURS_MIN = 3;
+export const JOUEURS_MAX = 20;
+
+/** Points marqués par chaque gagnant. */
+export const POINTS = { citoyen: 2, blanc: 6, imposteur: 10 };
+
+/** Entier au hasard dans [0, n[, sans biais. */
+export function hasard(n) {
+  const t = new Uint32Array(1);
+  const limite = Math.floor(2 ** 32 / n) * n;
+  do crypto.getRandomValues(t); while (t[0] >= limite);
+  return t[0] % n;
+}
+
+export function melanger(liste, tirer = hasard) {
+  const r = [...liste];
+  for (let i = r.length - 1; i > 0; i--) {
+    const j = tirer(i + 1);
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+}
+
+/** Il faut toujours plus de citoyens que d'adversaires. */
+export const adversairesMax = (n) => Math.max(1, Math.floor((n - 1) / 2));
+
+/** Répartition conseillée pour n joueurs. */
+export function compositionConseillee(n, mode) {
+  if (mode === "secret") return { imposteurs: 0, blancs: n < 7 ? 1 : n < 12 ? 2 : 3 };
+  const blancs = n < 5 ? 0 : n < 12 ? 1 : 2;
+  const imposteurs = n < 7 ? 1 : n < 9 ? 2 : n < 14 ? 3 : 4;
+  return { imposteurs, blancs };
+}
+
+/** Ramène une répartition dans ce que le nombre de joueurs permet. */
+export function ajusterComposition({ imposteurs, blancs }, n, mode) {
+  const max = adversairesMax(n);
+  if (mode === "secret") return { imposteurs: 0, blancs: Math.min(Math.max(1, blancs), max) };
+  const i = Math.min(Math.max(0, imposteurs), max);
+  const b = Math.min(Math.max(0, blancs), max - i);
+  return i + b === 0 ? { imposteurs: 1, blancs: 0 } : { imposteurs: i, blancs: b };
+}
+
+/** Identifie une paire quel que soit l'ordre de ses mots. */
+export const clePaire = ([a, b]) => [a, b].sort().join("|");
+
+/**
+ * Tire une paire parmi celles qui n'ont pas encore servi.
+ * Quand tout a servi, on repart de zéro pour les paires proposées.
+ */
+export function choisirPaire(candidates, vues, tirer = hasard) {
+  const deja = new Set(vues);
+  let restantes = candidates.filter((c) => !deja.has(clePaire(c.mots)));
+  let suite = vues;
+  if (restantes.length === 0) {
+    const reprises = new Set(candidates.map((c) => clePaire(c.mots)));
+    suite = vues.filter((v) => !reprises.has(v));
+    restantes = candidates;
+  }
+  const paire = restantes[tirer(restantes.length)];
+  return { paire, vues: [...suite, clePaire(paire.mots)] };
+}
+
+/**
+ * Distribue les rôles.
+ * @param noms      noms des joueurs, dans l'ordre où ils sont assis
+ * @param paire     { mots: [a, b], categorie }
+ * @param reglages  { mode, imposteurs, blancs, indice }
+ */
+export function creerPartie(noms, paire, reglages, tirer = hasard) {
+  const n = noms.length;
+  if (n < JOUEURS_MIN || n > JOUEURS_MAX) throw new RangeError("Nombre de joueurs hors limites");
+  const { imposteurs, blancs } = ajusterComposition(reglages, n, reglages.mode);
+  const roles = melanger(
+    Array.from({ length: n }, (_, i) =>
+      i < imposteurs ? "imposteur" : i < imposteurs + blancs ? "blanc" : "citoyen"),
+    tirer,
+  );
+  // Le sort décide aussi lequel des deux mots est celui des citoyens.
+  const [motCitoyen, motImposteur] = tirer(2) ? paire.mots : [paire.mots[1], paire.mots[0]];
+  const joueurs = noms.map((nom, i) => ({ nom, role: roles[i], elimine: false }));
+
+  // Sans indice, celui qui n'a pas de mot ne peut pas ouvrir la discussion : il se trahirait.
+  const premiers = joueurs
+    .map((_, i) => i)
+    .filter((i) => reglages.indice || joueurs[i].role !== "blanc");
+
+  return {
+    mode: reglages.mode,
+    indice: Boolean(reglages.indice),
+    categorie: paire.categorie,
+    motCitoyen,
+    motImposteur,
+    joueurs,
+    manche: 1,
+    premier: premiers[tirer(premiers.length)],
+    dernierElimine: null,
+    aDevine: false,
+    gagnants: null, // "citoyens", "imposteurs" ou "blanc"
+  };
+}
+
+/** Ce que le joueur a le droit de lire sur son écran. */
+export function carte(partie, i) {
+  const { role } = partie.joueurs[i];
+  if (role === "blanc")
+    return { mot: null, indice: partie.indice ? partie.categorie : null };
+  return { mot: role === "imposteur" ? partie.motImposteur : partie.motCitoyen, indice: null };
+}
+
+export const vivants = (partie) =>
+  partie.joueurs.map((j, i) => ({ ...j, i })).filter((j) => !j.elimine);
+
+/** Ordre de parole de la manche : on fait le tour de la table à partir du premier. */
+export function ordreDeParole(partie) {
+  const n = partie.joueurs.length;
+  return Array.from({ length: n }, (_, k) => (partie.premier + k) % n)
+    .filter((i) => !partie.joueurs[i].elimine);
+}
+
+function verdict(partie) {
+  const restants = vivants(partie);
+  const citoyens = restants.filter((j) => j.role === "citoyen").length;
+  if (citoyens === restants.length) return "citoyens";
+  if (citoyens <= 1) return "imposteurs";
+  return null;
+}
+
+/** M. Blanc tente sa chance avant que la partie ne reprenne ou ne s'achève. */
+export const doitDeviner = (partie) =>
+  partie.gagnants === null && partie.dernierElimine !== null &&
+  partie.joueurs[partie.dernierElimine].role === "blanc" && !partie.aDevine;
+
+/** Élimine un joueur. Si c'est M. Blanc, le verdict attend sa réponse. */
+export function eliminer(partie, i) {
+  if (partie.gagnants || partie.joueurs[i].elimine) throw new Error("Élimination impossible");
+  const suite = {
+    ...partie,
+    joueurs: partie.joueurs.map((j, k) => (k === i ? { ...j, elimine: true } : j)),
+    dernierElimine: i,
+    aDevine: false,
+  };
+  if (suite.joueurs[i].role !== "blanc") suite.gagnants = verdict(suite);
+  return suite;
+}
+
+/** Résultat de la tentative de M. Blanc. */
+export function deviner(partie, trouve) {
+  if (!doitDeviner(partie)) throw new Error("Personne n'a à deviner");
+  const suite = { ...partie, aDevine: true };
+  suite.gagnants = trouve ? "blanc" : verdict(suite);
+  return suite;
+}
+
+/** Manche suivante : la parole passe au voisin encore en jeu. */
+export function mancheSuivante(partie) {
+  if (partie.gagnants) throw new Error("La partie est finie");
+  const n = partie.joueurs.length;
+  let premier = partie.premier;
+  do premier = (premier + 1) % n; while (partie.joueurs[premier].elimine);
+  return { ...partie, manche: partie.manche + 1, premier, dernierElimine: null };
+}
+
+/** Points de la partie, dans l'ordre des joueurs. */
+export function pointsDeLaPartie(partie) {
+  return partie.joueurs.map((j, i) => {
+    if (partie.gagnants === "citoyens") return j.role === "citoyen" ? POINTS.citoyen : 0;
+    if (partie.gagnants === "blanc") return i === partie.dernierElimine ? POINTS.blanc : 0;
+    if (partie.gagnants === "imposteurs") return j.role !== "citoyen" && !j.elimine ? POINTS[j.role] : 0;
+    return 0;
+  });
+}
+
+/** Met un mot à plat : sans accents, majuscules, article, pluriel ni ponctuation. */
+export function normaliser(mot) {
+  return mot
+    .toLowerCase()
+    .replace(/œ/g, "oe").replace(/æ/g, "ae")
+    .normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/^(le|la|les|l|un|une|des|du|de|d) (?=.)/, "")
+    .split(" ").map((m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m)).join("");
+}
+
+function distance(a, b) {
+  let ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const suivante = [i];
+    for (let j = 1; j <= b.length; j++)
+      suivante[j] = Math.min(ligne[j] + 1, suivante[j - 1] + 1, ligne[j - 1] + (a[i - 1] !== b[j - 1]));
+    ligne = suivante;
+  }
+  return ligne[b.length];
+}
+
+/** La proposition vaut-elle le mot des citoyens ? Une faute de frappe passe sur un mot long. */
+export function motTrouve(partie, proposition) {
+  const essai = normaliser(proposition);
+  const juste = normaliser(partie.motCitoyen);
+  if (essai && essai === juste) return true;
+  if (!essai || essai === normaliser(partie.motImposteur)) return false;
+  return juste.length >= 6 && distance(essai, juste) <= 1;
+}

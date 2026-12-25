@@ -1,0 +1,19 @@
+{
+  "name": "Dolos, le jeu de l'imposteur",
+  "short_name": "Dolos",
+  "description": "Un téléphone, un mot, un menteur.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#cf6033",
+  "theme_color": "#cf6033",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

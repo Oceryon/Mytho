@@ -1,0 +1,72 @@
+<p align="center"><img src="app/icones/partage.png" width="640" alt="Dolos. Un téléphone, un mot, un menteur."></p>
+
+# Dolos, le jeu de l'imposteur
+
+Tout le monde regarde son mot en secret, et presque tout le monde a le même. Chacun donne un indice, puis on vote : qui ment ?
+
+Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans compte, sans publicité, sans connexion.
+
+**[Jouer tout de suite](https://oceryon.github.io/Dolos/)** ou **[télécharger l'application Android](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk)**
+
+![L'accueil, le mot secret, le vote, un imposteur démasqué et le classement](docs/images/ecrans.png)
+
+## Installer
+
+- **iPhone et iPad** : ouvrir [oceryon.github.io/Dolos](https://oceryon.github.io/Dolos/) dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
+- **Android, sans rien télécharger** : ouvrir la même adresse dans Chrome, puis « Installer l'application ».
+- **Android, avec le fichier APK** : télécharger [Dolos.apk](https://github.com/Oceryon/Dolos/releases/latest/download/Dolos.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent.
+
+Dans les trois cas, le jeu marche ensuite sans connexion.
+
+## Deux façons de jouer
+
+- **Mots proches** : les imposteurs reçoivent un mot voisin (« pingouin » quand les autres ont « manchot ») et ne savent pas qu'ils sont imposteurs. M. Blanc n'a aucun mot, et il le sait.
+- **Mot secret** : tout le monde a le même mot, sauf l'imposteur, qui n'a rien. On peut lui souffler la catégorie.
+
+Les citoyens gagnent quand tous leurs adversaires sont sortis. Les imposteurs gagnent s'il ne reste qu'un citoyen. Celui qui n'a pas de mot peut encore gagner seul, une fois éliminé, en devinant celui des autres.
+
+## Ce qu'il y a dedans
+
+- 440 paires de mots en onze catégories, dont une pour les petits. Aucune ne revient avant que toutes aient servi.
+- « Mes mots » pour ajouter vos propres paires.
+- Le mot ne s'affiche que tant qu'on appuie : personne ne le lit en passant le téléphone.
+- Répartition des rôles conseillée selon le nombre de joueurs, et modifiable.
+- Minuteur de discussion, classement d'une partie à l'autre, mot oublié à revoir, partie reprise là où on l'avait laissée.
+- Rien ne quitte le téléphone. L'application Android n'a même pas l'autorisation d'aller sur Internet.
+
+## Pourquoi ce nom
+
+Dans une fable de Phèdre, Prométhée modèle la statue de la Vérité. Son apprenti Dolos, la Ruse, en fait une copie parfaite, mais l'argile lui manque pour les pieds. C'est tout le jeu : un mensonge qui ressemble à la vérité et qui ne tient pas debout. Le deuxième O du titre et l'œil de droite sont des copies, eux aussi, à qui il manque le bas.
+
+## Pour les développeurs
+
+Du JavaScript sans bibliothèque ni étape de construction : le dossier `app/` est servi tel quel.
+
+| Dossier | Contenu |
+| --- | --- |
+| `app/moteur.js` | Les règles, sans affichage |
+| `app/mots.js` | Les paires de mots |
+| `app/app.js`, `app/style.css`, `app/dessins.js` | Les écrans |
+| `app/sw.js` | Le mode hors connexion |
+| `android/` | L'application Android, une seule classe Java autour de `app/` |
+| `tests/`, `essais/` | Essais des règles, puis vraies parties dans un navigateur |
+
+Il faut Node.js 24.
+
+```
+npm ci
+npm run servir      # http://localhost:8123
+npm test            # règles, mots, fichiers hors connexion
+npm run essais      # parties complètes (Edge sous Windows, Chromium et WebKit chez GitHub)
+npm run empreinte   # après tout changement dans app/
+```
+
+**Ajouter des mots** : une ligne `mot|mot voisin` dans `app/mots.js`, puis `npm run empreinte` et `npm test`.
+
+**Publier une version** : changer le numéro dans `package.json`, `app/app.js` et `android/app/build.gradle` (avec `versionCode`), décrire la version dans `CHANGELOG.md`, puis pousser une étiquette `v1.2.3`. GitHub fabrique l'application, y joue une partie sur un téléphone simulé et ne la publie que si tout passe.
+
+## Licence
+
+[GPL-3.0 ou ultérieure](LICENSE). Polices [GFS Neohellenic](app/polices/LICENCE-neohellenic.txt) et [Bricolage Grotesque](app/polices/LICENCE-bricolage.txt), sous licence OFL.
+
+Dolos est un projet indépendant, sans lien avec les autres jeux du même genre.

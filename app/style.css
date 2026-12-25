@@ -1,0 +1,218 @@
+/* Les couleurs d'un vase grec : argile, vernis noir, engobe clair, rehauts pourpres.
+   Le jour, figures noires sur argile. Quand un secret circule, l'inverse : figures rouges sur vernis. */
+
+@font-face { font-family: Neohellenic; src: url(polices/neohellenic.woff2) format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: Bricolage; src: url(polices/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  --argile: #cf6033;
+  --vernis: #17110f;
+  --engobe: #f6e6cc;
+  --pourpre: #8c1f33;
+
+  --fond: var(--argile);
+  --encre: var(--vernis);
+  --plein: var(--vernis);       /* bouton principal */
+  --sur-plein: var(--engobe);
+  --trait: var(--vernis);
+  --blanc-oeil: var(--engobe);
+  --pupille: var(--vernis);
+  --voile: rgb(23 17 15 / .1);
+  --filet: rgb(23 17 15 / .35);
+
+  --haut: 0px; --bas: 0px;      /* encoches, renseignées par l'application Android */
+  color-scheme: light;
+}
+:root.nuit {
+  --fond: var(--vernis);
+  --encre: var(--engobe);
+  --plein: var(--argile);
+  --sur-plein: var(--vernis);
+  --trait: var(--argile);
+  --voile: rgb(246 230 204 / .09);
+  --filet: rgb(246 230 204 / .3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--fond); color: var(--encre); transition: background-color .3s; -webkit-text-size-adjust: 100%; scroll-padding-bottom: 6.5rem; }
+body {
+  font: 400 1.0625rem/1.45 Bricolage, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+main {
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 1.25rem;
+  width: 100%; max-width: 30rem; min-height: 100dvh; margin: 0 auto;
+  padding: max(env(safe-area-inset-top), var(--haut), .75rem) 1.25rem max(env(safe-area-inset-bottom), var(--bas), 1.25rem);
+}
+main.entree > * { animation: entree .28s cubic-bezier(.2, .7, .3, 1) backwards; }
+@keyframes entree { from { opacity: 0; transform: translateY(10px); } }
+
+h1, h2, .mot, .nom, .mots dd, caption, .minuteur output { font-family: Neohellenic, Bricolage, sans-serif; font-weight: 700; word-spacing: -.2em; }
+h1 { font-size: 2.75rem; line-height: 1; text-wrap: balance; }
+h1:focus, h1:focus-visible { outline: none; }
+h2 { font-size: 1.5rem; line-height: 1.1; }
+p { text-wrap: pretty; }
+small { font-size: .875rem; }
+a { color: inherit; }
+section { display: grid; gap: .75rem; }
+section + section { padding-top: 1.25rem; border-top: 2px solid var(--encre); }
+.note { font-size: .9375rem; }
+.alerte { font-weight: 650; }
+.alerte:empty { display: none; }
+:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
+
+/* Boutons */
+button {
+  font: 650 1.0625rem/1.2 Bricolage, system-ui, sans-serif; color: inherit;
+  min-height: 3rem; padding: .6rem 1.1rem; border: 0; border-radius: 4px; background: none;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+button:active { transform: translateY(1px); }
+.principal { min-height: 3.75rem; font-size: 1.1875rem; background: var(--plein); color: var(--sur-plein); }
+.principal:disabled { background: var(--voile); color: var(--encre); cursor: default; }
+.second { border: 2px solid var(--encre); }
+.discret { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; padding-inline: .25rem; }
+.rond { flex: none; width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.375rem; border-radius: 50%; }
+.rond:hover { background: var(--voile); }
+.rond:disabled { opacity: .3; cursor: default; }
+.rond:disabled:hover { background: none; }
+
+.barre { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; }
+.barre > span { font-weight: 650; }
+.pied { margin-top: auto; padding-top: .5rem; display: grid; gap: .5rem; }
+
+/* La frise grecque prend la couleur du texte */
+.frise {
+  height: 18px; background: var(--trait);
+  --f: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='18' fill='none' stroke='%23000' stroke-width='2.4'%3E%3Cpath d='M0 16.8H22M3 16.8V1.2H19V12H8.5V6.6H14'/%3E%3C/svg%3E");
+  -webkit-mask: var(--f) center / 22px 18px round no-repeat; mask: var(--f) center / 22px 18px round no-repeat;
+}
+
+/* Les yeux */
+.yeux svg { display: block; width: 100%; overflow: visible; }
+.oeil, .sourcil { transition: transform .22s cubic-bezier(.3, 1.3, .5, 1); transform-origin: 100px 118px; }
+.yeux:not(.ouverts) .oeil { transform: scaleY(.07); }
+.yeux:not(.ouverts) .sourcil { transform: translateY(26px) scaleY(.7); }
+
+/* Accueil */
+.accueil { justify-content: center; gap: 1.75rem; }
+.accueil .yeux { margin: 0 -.25rem; }
+.accueil header { text-align: center; }
+.enseigne { font-size: 31cqw; line-height: .8; letter-spacing: -.01em; white-space: nowrap; }
+.enseigne .copie { display: inline-block; clip-path: inset(-10% -5% 24% -5%); }
+.accroche { font-size: 1.25rem; font-weight: 500; margin-top: 1rem; }
+.accueil .actions { display: grid; gap: .75rem; text-align: center; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; }
+
+/* Champs et listes */
+input:not([type=radio], [type=checkbox]) {
+  font: 500 1.125rem/1.2 Bricolage, system-ui, sans-serif; color: inherit; min-width: 0; width: 100%; min-height: 3rem;
+  padding: .5rem .75rem; border: 2px solid var(--encre); border-radius: 4px; background: var(--voile);
+}
+input::placeholder { color: inherit; opacity: .75; }
+.ajout { display: flex; gap: .5rem; }
+.paire { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.paire button { grid-column: 1 / -1; }
+.joueurs { list-style: none; padding: 0; counter-reset: place; }
+.joueurs:empty { display: none; }
+.joueurs li { display: flex; align-items: center; min-height: 3.25rem; border-bottom: 1px solid var(--filet); }
+.joueurs li > :first-child { flex: 1; min-width: 0; }
+ol.joueurs li::before { counter-increment: place; content: counter(place); width: 1.75rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.joueurs input:not([type=radio], [type=checkbox]) { border-color: transparent; background: none; padding-inline: .25rem; font-weight: 600; }
+.joueurs .points { font-size: .875rem; padding-inline: .5rem; white-space: nowrap; }
+.entete { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; }
+
+/* Choix : la vraie case reste là pour le clavier et les lecteurs d'écran */
+.cartes label, .segments label, .etiquettes label, .candidats label { position: relative; display: grid; cursor: pointer; }
+.cartes input, .segments input, .etiquettes input, .candidats input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.cartes span, .segments span, .etiquettes span, .candidats span, .candidats button {
+  display: grid; align-content: center; border: 2px solid var(--encre); border-radius: 4px; transition: background-color .12s;
+}
+label input:checked + span { background: var(--encre); color: var(--fond); }
+label input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 3px; }
+.cartes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.cartes span { padding: .85rem; gap: .35rem; align-content: start; }
+.cartes strong { font: 700 1.375rem/1.05 Neohellenic, sans-serif; word-spacing: -.2em; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.segments span { min-height: 3rem; text-align: center; border-radius: 0; margin-right: -2px; }
+.segments strong { font-size: .9375rem; }
+.etiquettes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.etiquettes span { min-height: 2.75rem; padding: 0 .85rem; font-weight: 600; border-radius: 1.4rem; }
+
+.compteur { display: flex; align-items: center; gap: .25rem; }
+.compteur > div { flex: 1; display: grid; }
+.compteur output { width: 2rem; text-align: center; font: 700 1.75rem/1 Neohellenic, sans-serif; }
+.compteur .rond { border: 2px solid var(--encre); }
+.bascule { display: flex; gap: .85rem; align-items: start; padding: .35rem 0; cursor: pointer; }
+.bascule input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--encre); margin-top: .1rem; }
+.bascule span { display: grid; }
+
+.preparation .pied { position: sticky; bottom: 0; margin-inline: -1.25rem; padding: .75rem 1.25rem max(env(safe-area-inset-bottom), var(--bas), .75rem); margin-bottom: calc(-1 * max(env(safe-area-inset-bottom), var(--bas), 1.25rem)); background: var(--fond); }
+.preparation .principal:disabled { background: color-mix(in srgb, var(--encre) 14%, var(--fond)); }
+
+/* Grands mots : la taille suit le plus long morceau, donc rien n'est coupé */
+.mot, .nom { display: block; line-height: .98; text-wrap: balance; overflow-wrap: anywhere; font-size: min(4.5rem, calc(100cqw / (var(--lettres) * .6))); }
+.suite { display: block; font-size: 1.75rem; line-height: 1; margin-top: .35rem; }
+.passe { font-size: 1.25rem; font-weight: 500; margin-bottom: -1rem; }
+
+/* Distribution */
+.distribution, .oubli { gap: 1rem; }
+.distribution .yeux, .oubli .yeux { width: min(100%, 38dvh); margin: .5rem auto 0; }
+.carte { flex: 1; min-height: 9.5rem; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .5rem; text-align: center; }
+.carte .mot { color: var(--argile); }
+.carte small { font-size: 1rem; }
+.pave {
+  min-height: 6.5rem; font-size: 1.375rem; border: 2px solid var(--argile); color: var(--engobe);
+  touch-action: none; -webkit-touch-callout: none;
+}
+.pave:active { background: var(--argile); color: var(--vernis); transform: none; }
+.attente { visibility: hidden; }
+
+/* Discussion */
+.ordre { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .5rem; font-weight: 600; font-size: 1.125rem; }
+.ordre li:not(:last-child)::after { content: " →"; font-weight: 400; }
+.minuteur { display: flex; align-items: center; justify-content: space-between; border-block: 2px solid var(--encre); padding: .75rem 0; }
+.minuteur output { font-size: 3.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.candidats { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.candidats span, .candidats button { min-height: 3.75rem; padding: .5rem .75rem; font-weight: 650; font-size: 1.125rem; overflow-wrap: anywhere; text-align: center; }
+
+/* Révélation et fin */
+.revelation .frise { margin-top: .25rem; }
+.revelation .yeux { margin: auto; width: min(100%, 42dvh); }
+.role .mot { font-size: min(6rem, calc(100cqw / (var(--lettres) * .56))); }
+.nuit .role { color: var(--argile); }
+.tentative { display: grid; gap: .75rem; }
+.annonce { font-size: 3.25rem; }
+.nuit .annonce { color: var(--argile); }
+.mots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-block: 2px solid var(--encre); }
+.mots > div { padding: .85rem 0; }
+.mots > div + div { padding-left: .85rem; border-left: 2px solid var(--encre); }
+.mots dt { font-size: .875rem; }
+.mots dd { font-size: 1.625rem; line-height: 1.05; margin: .15rem 0 0; hyphens: auto; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; font-size: 1.5rem; padding-bottom: .25rem; }
+thead th { font-size: .875rem; font-weight: 500; }
+th { text-align: left; font-weight: 650; }
+th:not(:first-child), td { text-align: right; width: 4rem; font-variant-numeric: tabular-nums; }
+tbody th, td { padding: .5rem 0; border-top: 1px solid var(--filet); }
+tbody small { font-weight: 400; display: block; }
+tbody td:last-child { font-weight: 700; font-size: 1.1875rem; }
+
+.regles section p + p { margin-top: -.25rem; }
+
+/* Téléphone couché ou petit : on resserre pour que tout tienne */
+@media (max-height: 620px) {
+  .accueil { gap: 1rem; }
+  .accueil .yeux { width: 60%; margin: 0 auto; }
+  .enseigne { font-size: 22cqw; }
+  .distribution .yeux, .oubli .yeux { width: 45%; }
+  .carte { min-height: 7rem; }
+  .pave { min-height: 4.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

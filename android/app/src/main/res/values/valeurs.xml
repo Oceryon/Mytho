@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Dolos</string>
+    <color name="argile">#CF6033</color>
+    <style name="Dolos" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/argile</item>
+        <item name="android:statusBarColor">@color/argile</item>
+        <item name="android:navigationBarColor">@color/argile</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

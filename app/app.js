@@ -1601,7 +1601,7 @@ function installer() {
     sections.push(h("section", {},
       h("h2", {}, "Avec un fichier APK"),
       h("p", {}, "Le même jeu, si tu préfères un fichier."),
-      etapes("Télécharge le fichier. Chrome met en garde contre tous les fichiers APK : c'est à toi de confirmer.", "S'il reste bloqué à la fin, annule-le, puis reviens sur cette page avec Chrome.", "Ouvre-le, et autorise Chrome à installer des applications si Android le demande.",
+      etapes("Télécharge le fichier. Chrome met en garde contre tous les fichiers APK : c'est à toi de confirmer.", "S'il reste bloqué à la fin, annule-le, puis copie l'adresse de cette page dans ton navigateur, ouvert à part.", "Ouvre-le, et autorise Chrome à installer des applications si Android le demande.",
         "Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK. Préfère alors la première méthode."),
       h("a", { class: "bouton second", href: APK }, "Télécharger Mytho.apk")));
   return [barre(discret("Retour", retour)), titre("Installer"), ...sections];

@@ -14,9 +14,9 @@ Un seul téléphone suffit, il passe de main en main. De 3 à 20 joueurs, sans c
 
 - **iPhone et iPad** : ouvrir [oceryon.github.io/Mytho](https://oceryon.github.io/Mytho/) dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
 - **Android, sans rien télécharger** : ouvrir la même adresse dans Chrome, puis « Installer l'application ».
-- **Android, avec le fichier APK** : dans Chrome, télécharger [Mytho.apk](https://github.com/Oceryon/Mytho/releases/latest/download/Mytho.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent. Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK : préférer la méthode précédente.
+- **Android, avec le fichier APK** : dans le navigateur du téléphone, télécharger [Mytho.apk](https://github.com/Oceryon/Mytho/releases/latest/download/Mytho.apk) et l'ouvrir. Android demande une fois l'autorisation d'installer une application qui ne vient pas du Play Store. Il faut Android 8 ou plus récent. Sur un Samsung récent, le « Bloqueur automatique » refuse les fichiers APK : préférer la méthode précédente.
 
-Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : passer par Chrome ou Safari. Dans Edge aussi, le téléchargement du fichier APK peut rester bloqué à la fin : l'annuler et recommencer dans Chrome.
+Dans les trois cas, le jeu marche ensuite sans connexion. Un lien ouvert dans une autre application (messagerie, réseau social) ne permet souvent ni d'installer ni de télécharger : copier l'adresse dans son navigateur, ouvert à part. Si le téléchargement du fichier APK reste bloqué à la fin, c'est sans doute pour cette raison : l'annuler et recommencer ainsi.
 
 **Mises à jour** : installé depuis le navigateur, le jeu se met à jour seul. L'application Android cherche une nouvelle version chaque fois qu'on ouvre le jeu, et propose de l'installer. On peut aussi le demander, ou couper cette recherche, dans les réglages.
 

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.util.Log;
 
 /** Reçoit la réponse d'Android à une demande de mise à jour. Fermé aux autres applications (manifeste). */
 public class Installation extends BroadcastReceiver {
@@ -14,6 +15,7 @@ public class Installation extends BroadcastReceiver {
     @SuppressWarnings("deprecation")
     public void onReceive(Context contexte, Intent reponse) {
         int etat = reponse.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        Log.i("Mytho", "Installation : " + etat + " " + reponse.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
         if (etat == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent demande = reponse.getParcelableExtra(Intent.EXTRA_INTENT);
             if (demande == null) return;

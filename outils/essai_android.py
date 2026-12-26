@@ -239,6 +239,8 @@ print("Message reçu, lien confié à une autre application.")
 
 # Une seule fois, le joueur accepte que Mytho installe ses versions : appops tient lieu de cet accord.
 def ancienne():
+    # Android demande une confirmation si la même application s'est déjà remplacée il y a moins de trente secondes.
+    time.sleep(35)
     adb("uninstall", PAQUET)
     adb("install", sys.argv[2])
     assert version() == "0.9.0", version()
@@ -255,8 +257,8 @@ def attendre_la_nouvelle(comment):
         time.sleep(1)
     else:
         photo("echec")
-        (CAPTURES / "journal.txt").write_bytes(adb("logcat", "-d", "-t", "800"))
-        sys.exit(f"{comment} : la version installée n'a pas changé")
+        (CAPTURES / "journal.txt").write_bytes(adb("logcat", "-d"))
+        sys.exit(f"{comment} : la version installée n'a pas changé\n" + adb("logcat", "-d", "-s", "Mytho").decode("utf-8", "replace"))
     # Android ferme l'application pour la remplacer, parfois juste après avoir annoncé la nouvelle version :
     # une ouverture trop rapide est emportée avec elle. On rouvre, comme un joueur, et verifier_sante() dit si c'était une panne.
     for _ in range(4):

@@ -45,7 +45,7 @@ const parDefaut = () => ({
   palmares: palmaresVide(),
   soiree: soireeVide(),
   ouvreur: null, // prénom de celui qui a parlé le premier à la dernière partie
-  majAuto: true, // application Android : chercher une nouvelle version à l'ouverture
+  majAuto: true, // application Android : chercher les nouvelles versions et les installer sans le demander
   guide: false, // la partie d'essai a été faite
   nouveautes: null, // dernière version dont on a vu les nouveautés
   partie: null,

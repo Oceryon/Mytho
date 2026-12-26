@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
       fond() {},
       chercherMiseAJour() { window.appels.push("chercher"); },
       installerMiseAJour() { window.appels.push("installer"); },
+      miseAJourSeule(oui) { window.appels.push(oui); },
     };
   });
 });
@@ -90,7 +91,10 @@ test("le bouton marche toujours, et la recherche à l'ouverture se coupe", async
   await page.getByRole("button", { name: "Chercher encore" }).click();
   await repondre(page, { etat: "echec", raison: "Impossible de joindre GitHub." });
   await expect(page.getByText("Impossible de joindre GitHub.")).toBeVisible();
+  await repondre(page, { etat: "disponible", version: "9.0.0", seul: true });
+  await expect(page.getByText("Elle s'installera quand tu quitteras le jeu.")).toBeVisible();
   await page.locator("#regler-majAuto").uncheck();
+  expect((await appels(page)).at(-1)).toBe(false);
   await rouvrir(page);
   expect(await appels(page)).toEqual([]);
 });

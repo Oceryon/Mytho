@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * Cherche la dernière version publiée sur GitHub et la confie à Android pour l'installer.
- * On cherche quand le joueur appuie, et à l'ouverture si son réglage le permet ; on ne télécharge que s'il appuie.
+ * On cherche quand le joueur appuie, à l'ouverture et une fois par jour si son réglage le permet (voir Reveil).
  * Android refuse de lui-même un fichier
  * qui ne porte pas la même signature que l'application installée.
  */
@@ -57,8 +57,8 @@ final class MiseAJour {
         return false;
     }
 
-    /** Télécharge, compare à l'empreinte publiée, puis demande l'installation. */
-    static void installer(Context contexte, String version) throws IOException, GeneralSecurityException {
+    /** Télécharge, compare à l'empreinte publiée, puis demande l'installation. `seul` : renonce si le jeu est revenu à l'écran. */
+    static void installer(Context contexte, String version, boolean seul) throws IOException, GeneralSecurityException {
         String dossier = VERSIONS + "download/v" + version + "/";
         byte[] apk = lire(dossier + "Mytho.apk");
         String attendue = new String(lire(dossier + "Mytho.apk.sha256"), StandardCharsets.US_ASCII).trim().split("\\s+")[0];
@@ -66,10 +66,13 @@ final class MiseAJour {
         for (byte o : MessageDigest.getInstance("SHA-256").digest(apk)) obtenue.append(String.format("%02x", o));
         if (!attendue.contentEquals(obtenue)) throw new IOException("Fichier abîmé pendant le téléchargement");
 
+        if (seul && MainActivity.devant) return;
         PackageInstaller installateur = contexte.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(contexte.getPackageName());
         p.setSize(apk.length);
+        // Depuis Android 12, une application peut se remplacer elle-même sans rien demander. C'est une demande, pas une garantie.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int numero = installateur.createSession(p);
         try (PackageInstaller.Session s = installateur.openSession(numero)) {
             try (OutputStream sortie = s.openWrite("Mytho.apk", 0, apk.length)) {
@@ -78,7 +81,7 @@ final class MiseAJour {
             }
             // Android complète cette intention avec sa réponse : elle doit rester modifiable, et ne viser que nous.
             int options = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
-            Intent suite = new Intent(contexte, Installation.class).setPackage(contexte.getPackageName());
+            Intent suite = new Intent(contexte, Installation.class).setPackage(contexte.getPackageName()).putExtra(Installation.VERSION, version);
             s.commit(PendingIntent.getBroadcast(contexte, numero, suite, options).getIntentSender());
         } catch (IOException | RuntimeException rate) {
             installateur.abandonSession(numero);

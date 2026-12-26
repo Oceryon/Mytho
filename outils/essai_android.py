@@ -237,39 +237,54 @@ photo("8-envoi")
 verifier_sante()
 print("Message reçu, lien confié à une autre application.")
 
-# À l'ouverture : la version ancienne découvre toute seule qu'elle est dépassée
-adb("uninstall", PAQUET)
-adb("install", sys.argv[2])
-assert version() == "0.9.0", version()
-adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")  # la question posée une fois par Android
-adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
-trouver(" disponible")
+# Une seule fois, le joueur accepte que Mytho installe ses versions : appops tient lieu de cet accord.
+def ancienne():
+    # Android demande une confirmation si la même application s'est déjà remplacée il y a moins de trente secondes.
+    time.sleep(35)
+    adb("uninstall", PAQUET)
+    adb("install", sys.argv[2])
+    assert version() == "0.9.0", version()
+    adb("shell", "appops", "set", PAQUET, "REQUEST_INSTALL_PACKAGES", "allow")
+    adb("logcat", "-c")
+    adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+    trouver(" disponible")
+
+
+def attendre_la_nouvelle(comment):
+    for _ in range(60):
+        if version() not in ("0.9.0", None):
+            break
+        time.sleep(1)
+    else:
+        photo("echec")
+        (CAPTURES / "journal.txt").write_bytes(adb("logcat", "-d"))
+        sys.exit(f"{comment} : la version installée n'a pas changé\n" + adb("logcat", "-d", "-s", "Mytho").decode("utf-8", "replace"))
+    # Android ferme l'application pour la remplacer, parfois juste après avoir annoncé la nouvelle version :
+    # une ouverture trop rapide est emportée avec elle. On rouvre, comme un joueur, et verifier_sante() dit si c'était une panne.
+    for _ in range(4):
+        adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
+        limite = time.time() + 15
+        while time.time() < limite and not (ouvert := zone(ecran(), "Nouvelle partie")):
+            time.sleep(1)
+        if ouvert:
+            break
+        print("Rouverte trop tôt :", adb("logcat", "-d", "-b", "events", "-e", PAQUET).decode("utf-8", "replace")[-1500:])
+    trouver("Nouvelle partie")
+    verifier_sante()
+    print(f"{comment} : de 0.9.0 à", version())
+
+
+ancienne()
+trouver("quand tu quitteras le jeu")
 photo("9-disponible")
 toucher("Installer")
-trouver("update this app")
-photo("10-confirmation")
-m = re.search(r'text="Update"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ecran())
-if not m:
-    sys.exit("Android ne propose pas le bouton de mise à jour")
-x1, y1, x2, y2 = map(int, m.groups())
-adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-for _ in range(40):
-    if version() not in ("0.9.0", None):
-        break
-    time.sleep(1)
-else:
-    photo("echec")
-    sys.exit("La version installée n'a pas changé")
-# Android ferme l'application pour la remplacer, parfois juste après avoir annoncé la nouvelle version :
-# une ouverture trop rapide est emportée avec elle. On rouvre, comme un joueur, et verifier_sante() dit si c'était une panne.
-for _ in range(4):
-    adb("shell", "am", "start", "-W", "-n", f"{PAQUET}/.MainActivity")
-    limite = time.time() + 15
-    while time.time() < limite and not (ouvert := zone(ecran(), "Nouvelle partie")):
-        time.sleep(1)
-    if ouvert:
-        break
-    print("Rouverte trop tôt :", adb("logcat", "-d", "-b", "events", "-e", PAQUET).decode("utf-8", "replace")[-1500:])
-trouver("Nouvelle partie")
-verifier_sante()
-print("Mise à jour proposée à l'ouverture et faite depuis l'accueil, de 0.9.0 à", version())
+attendre_la_nouvelle("Mise à jour demandée d'un appui, sans confirmation")
+
+for numero, comment in ((2, "Quitté, le jeu se met à jour seul"), (1, "Réveillé par Android une fois par jour, il se met à jour seul")):
+    ancienne()
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    if numero == 1:
+        adb("shell", "am", "kill", PAQUET)
+    print(adb("shell", "cmd", "jobscheduler", "run", "-f", PAQUET, str(numero)).decode("utf-8", "replace").strip())
+    attendre_la_nouvelle(comment)

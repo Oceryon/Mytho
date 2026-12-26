@@ -4,7 +4,7 @@ import { charger, enregistrer, PARTIES_GARDEES, reglagesDe, relire, soireeVide, 
 import { coder, coderSauvegarde, lirePaires, lireSauvegarde, nettoyer } from "./partage.js";
 import { codeQR, largeur, rangee, tenir } from "./dessins.js";
 
-export const VERSION = "1.9.0";
+export const VERSION = "1.10.0";
 const SOURCES = "https://github.com/Oceryon/Mytho";
 const APK = `${SOURCES}/releases/latest/download/Mytho.apk`;
 const ADRESSE = "oceryon.github.io/Mytho";
@@ -1625,7 +1625,7 @@ const nombre = new Intl.NumberFormat("fr-FR");
 
 const bascule = (cle, nom, aide) =>
   h("label", { class: "bascule" },
-    h("input", { type: "checkbox", id: `regler-${cle}`, checked: etat[cle], onchange: (e) => { etat[cle] = e.target.checked; rafraichir(); } }),
+    h("input", { type: "checkbox", id: `regler-${cle}`, checked: etat[cle], onchange: (e) => { etat[cle] = e.target.checked; if (cle === "majAuto") window.MythoAndroid?.miseAJourSeule?.(etat.majAuto); rafraichir(); } }),
     h("span", {}, h("strong", {}, nom), aide && h("small", {}, aide)));
 
 /** Une ligne qui mène ailleurs, avec ce qu'on y trouvera. */
@@ -1855,12 +1855,13 @@ function miseAJour(bref) {
   const chercher = (texte = "Chercher une mise à jour") => bouton(texte, chercherMiseAJour, { class: "second", id: "maj" });
   const dire = (texte) => h("p", { role: "status" }, texte);
   return h("div", { class: "maj" }, {
-    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Mytho ne se connecte qu'à GitHub, et seulement pour chercher une nouvelle version.")],
+    repos: () => [chercher(), DANS_ANDROID && h("p", { class: "note" }, "Mytho ne se connecte qu'à GitHub, et seulement pour ses nouvelles versions.")],
     cherche: () => [dire("Recherche en cours…")],
     ajour: () => [dire("Mytho est à jour."), chercher("Chercher encore")],
     disponible: () => [dire(bref ? `Version ${maj.version} disponible` : `La version ${maj.version} est disponible.`),
+      maj.seul && h("p", { class: "note" }, "Elle s'installera quand tu quitteras le jeu."),
       bouton(bref ? "Installer" : `Installer la version ${maj.version}`, () => { window.mythoMaj({ etat: "telecharge" }); window.MythoAndroid.installerMiseAJour(); }, { id: "maj", class: bref ? "second" : "principal" })],
-    telecharge: () => [dire("Téléchargement en cours…")],
+    telecharge: () => [dire(DANS_ANDROID ? "Téléchargement en cours… Mytho va se fermer : rouvre-le, tout est gardé." : "Téléchargement en cours…")],
     confirme: () => [dire("Android te demande de confirmer, puis Mytho se ferme : rouvre-le, tout est gardé."), !bref && chercher("Chercher encore")],
     echec: () => [dire(maj.raison), chercher("Réessayer")],
   }[maj.etat]());
@@ -1891,7 +1892,7 @@ function reglages() {
       h("h2", {}, "L'application"),
       h("p", {}, `Version ${VERSION}`),
       miseAJour(),
-      DANS_ANDROID && bascule("majAuto", "Chercher à l'ouverture", "Chaque fois que tu ouvres le jeu. Rien ne s'installe sans ton accord."),
+      DANS_ANDROID && bascule("majAuto", "Se mettre à jour tout seul", "Mytho cherche à l'ouverture et une fois par jour, et s'installe en Wi-Fi quand tu n'y joues pas. Android demande ton accord à la première version."),
       h("div", { class: "groupe" },
         !installe() && ligne("Installer", "", () => aller("installer", { de: "reglages" })),
         ligne("Partager", "Code QR", () => aller("partager", { de: "reglages" })),

@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
             "html", "text/html", "js", "text/javascript", "css", "text/css", "svg", "image/svg+xml",
             "png", "image/png", "woff2", "font/woff2", "webmanifest", "application/manifest+json");
 
+    static volatile boolean devant; // quelqu'un voit le jeu
     private static MainActivity ouverte; // pour lui transmettre la réponse d'Android à une installation
 
     private WebView vue;
@@ -57,6 +58,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         ouverte = this;
+        Reveil.prevoir(this, Reveil.CHAQUE_JOUR);
         vue = new WebView(this);
         vue.setBackgroundColor(getColor(R.color.bleu));
         vue.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -138,13 +140,27 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        devant = true;
+    }
+
+    @Override
+    protected void onStop() {
+        devant = false;
+        if (nouvelle != null && Reveil.possible(this, nouvelle)) Reveil.prevoir(this, Reveil.BIENTOT);
+        super.onStop();
+    }
+
     /** Dit au jeu où en est la mise à jour ; voir mythoMaj dans app.js. */
     static void repondre(String etat, String version, String raison) {
         MainActivity a = ouverte;
         if (a == null) return;
         JSONObject r = new JSONObject();
         try {
-            r.put("etat", etat).put("version", version).put("raison", raison);
+            r.put("etat", etat).put("version", version).put("raison", raison)
+                    .put("seul", version != null && Reveil.possible(a, version));
         } catch (JSONException impossible) {
             return;
         }
@@ -168,7 +184,7 @@ public class MainActivity extends Activity {
         String version = nouvelle;
         if (version == null) return;
         try {
-            MiseAJour.installer(getApplicationContext(), version);
+            MiseAJour.installer(getApplicationContext(), version, false);
         } catch (IOException | GeneralSecurityException | RuntimeException rate) {
             repondre("echec", null, "Le téléchargement n'a pas abouti. Rien n'a changé.");
         }
@@ -184,6 +200,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installerMiseAJour() {
             new Thread(MainActivity.this::installer).start();
+        }
+
+        /** Le joueur accepte ou refuse que le jeu s'installe seul. */
+        @JavascriptInterface
+        public void miseAJourSeule(boolean oui) {
+            Reveil.autoriser(MainActivity.this, oui);
         }
 
         /** Le message partagé vers Mytho, une seule fois, ou null. */

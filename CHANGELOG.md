@@ -1,5 +1,11 @@
 # Versions
 
+## 1.10.0
+
+- Android : le jeu se met à jour tout seul. Il cherche une nouvelle version à l'ouverture et une fois par jour, et l'installe en Wi-Fi quand personne n'y joue. Android demande un accord à la première installation, ensuite plus rien.
+- Avant Android 12, et sur certains téléphones, Android demande encore de confirmer chaque version : le bouton « Installer » reste à l'accueil.
+- Cette version-ci s'installe encore d'un appui.
+
 ## 1.9.0
 
 - Android : une nouvelle version s'annonce dès l'ouverture suivante. Jusqu'ici, le jeu ne cherchait qu'une fois par jour, et plus du tout s'il restait ouvert.

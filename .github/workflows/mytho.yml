@@ -81,7 +81,7 @@ jobs:
           outils="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$outils/apksigner" verify --print-certs Mytho.apk
           "$outils/aapt2" dump permissions Mytho.apk | sed -n "s/^uses-permission: name='\(.*\)'/\1/p" | sort > obtenues.txt
-          printf 'android.permission.%s\n' INTERNET REQUEST_INSTALL_PACKAGES VIBRATE > attendues.txt
+          printf 'android.permission.%s\n' ACCESS_NETWORK_STATE INTERNET REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION VIBRATE > attendues.txt
           diff attendues.txt obtenues.txt || { echo "::error::Autorisations différentes de celles annoncées"; exit 1; }
           ls -l Mytho.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
